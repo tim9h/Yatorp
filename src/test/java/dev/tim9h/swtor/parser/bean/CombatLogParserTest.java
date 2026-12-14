@@ -1,15 +1,36 @@
 package dev.tim9h.swtor.parser.bean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.nio.charset.Charset;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import dev.tim9h.swtor.parser.utils.CombatLogParser;
+import dev.tim9h.swtor.parser.utils.CombatlogParserException;
+import dev.tim9h.swtor.parser.utils.UnsupportedCombatLogTypeException;
+
 class CombatLogParserTest {
+
+	private static final Charset CHARSET = Charset.forName("windows-1252");
+
+	private static final LocalDateTime FILE_TIMESTAMP = LocalDate.of(2026, 12, 14).atStartOfDay();
 
 	@Test
 	void parseCombatLogTest() {
@@ -35,6 +56,119 @@ class CombatLogParserTest {
 		assertTrue(log.getTarget().isEmpty());
 		assertTrue(log.getAbility().isEmpty());
 		assertNotNull(log.getEffect());
+	}
+
+	@Test
+	void mapsEveryInitiallySupportedRecordTypeToItsTypedPayload() throws Exception {
+		var parser = new CombatLogParser();
+		var events = fixtureRecords().stream().map(line -> parser.parse(line, FILE_TIMESTAMP, null)).toList();
+		var families = events.stream().map(CombatLog::recordFamily).collect(Collectors.toSet());
+
+		assertEquals(EnumSet.allOf(RecordFamily.class), families);
+		assertTrue(events.stream().allMatch(event -> event.timestamp().toLocalDate().equals(FILE_TIMESTAMP.toLocalDate())));
+
+		var area = events.stream().filter(event -> event.recordFamily() == RecordFamily.AREA_ENTERED).findFirst()
+				.orElseThrow();
+		var areaPayload = assertInstanceOf(AreaEntered.class, area.payload());
+		assertEquals("Imperial Fleet", areaPayload.areaName());
+		assertEquals("137438989504", areaPayload.areaIdentifier());
+
+		var discipline = events.stream()
+				.filter(event -> event.recordFamily() == RecordFamily.DISCIPLINE_CHANGED).findFirst().orElseThrow();
+		var disciplinePayload = assertInstanceOf(DisciplineChanged.class, discipline.payload());
+		assertEquals("Juggernaut", disciplinePayload.combatStyleName());
+		assertEquals("Immortal", disciplinePayload.disciplineName());
+
+		var state = events.stream().filter(event -> event.recordFamily() == RecordFamily.EVENT).findFirst()
+				.orElseThrow();
+		var statePayload = assertInstanceOf(StateEvent.class, state.payload());
+		assertEquals("TargetCleared", statePayload.eventName());
+
+		var applyEffect = events.stream().filter(event -> event.recordFamily() == RecordFamily.APPLY_EFFECT)
+				.findFirst().orElseThrow();
+		assertEquals("Advanced Kyrprax Versatile Stim",
+				assertInstanceOf(EffectChange.class, applyEffect.payload()).effectName());
+
+		var removeEffect = events.stream().filter(event -> event.recordFamily() == RecordFamily.REMOVE_EFFECT)
+				.findFirst().orElseThrow();
+		assertEquals("Safe Login Immunity",
+				assertInstanceOf(EffectChange.class, removeEffect.payload()).effectName());
+
+		var modifyCharges = events.stream()
+				.filter(event -> event.recordFamily() == RecordFamily.MODIFY_CHARGES)
+				.map(CombatLog::payload)
+				.map(EffectChange.class::cast)
+				.findFirst()
+				.orElseThrow();
+		assertEquals(4, modifyCharges.charges());
+		assertEquals("444444444444444", modifyCharges.chargesIdentifier());
+		assertEquals("333333333333333", modifyCharges.actionIdentifier());
+
+		var restore = events.stream()
+				.filter(event -> event.recordFamily() == RecordFamily.RESTORE)
+				.map(CombatLog::payload)
+				.map(ResourceEvent.class::cast)
+				.findFirst()
+				.orElseThrow();
+		assertEquals("Force", restore.resourceName());
+		assertEquals(new BigDecimal("2.0"), restore.value());
+
+		var spend = events.stream().filter(event -> event.recordFamily() == RecordFamily.SPEND)
+				.map(CombatLog::payload).map(ResourceEvent.class::cast).findFirst().orElseThrow();
+		assertEquals(new BigDecimal("20.0"), spend.value());
+	}
+
+	@Test
+	void resolvesTargetAliasToTheSourceActor() throws Exception {
+		var parser = new CombatLogParser();
+		var line = fixtureRecords().get(2);
+		var event = parser.parse(line, FILE_TIMESTAMP, null);
+
+		assertNotNull(event.source());
+		assertSame(event.source(), event.target());
+		assertEquals("689144335813939", event.source().entityId());
+	}
+
+	@Test
+	void distinguishesNumericThreatFromVersionSuffixAndAdvancesDateAtMidnight() throws Exception {
+		var parser = new CombatLogParser();
+		var line = fixtureRecords().get(2);
+		var withThreat = parser.parse(line + " <12.75>", FILE_TIMESTAMP, null);
+		var afterMidnight = parser.parse(line.replace("[23:02:25.479]", "[00:01:00.000]"),
+				FILE_TIMESTAMP, LocalTime.of(23, 59));
+
+		assertEquals(new BigDecimal("12.75"), withThreat.threat());
+		assertNull(withThreat.versionTag());
+		var versioned = parser.parse(fixtureRecords().getFirst(), FILE_TIMESTAMP, null);
+		assertEquals("(he4001)", versioned.rawSuffix());
+		assertEquals("v7.0.0b", versioned.versionTag());
+		assertEquals(LocalDate.of(2026, 12, 15), afterMidnight.timestamp().toLocalDate());
+	}
+
+	@Test
+	void throwsTypedExceptionForUnknownRecordTypeWithoutEchoingRawLine() throws Exception {
+		var parser = new CombatLogParser();
+		var unknownLine = fixtureRecords().get(2).replace("ApplyEffect {", "FutureRecord {");
+
+		var exception = assertThrows(UnsupportedCombatLogTypeException.class,
+				() -> parser.parse(unknownLine, FILE_TIMESTAMP, null));
+
+		assertEquals("FutureRecord", exception.recordType());
+		assertFalse(exception.getMessage().contains(unknownLine));
+	}
+
+	@Test
+	void rejectsMalformedRecord() {
+		var parser = new CombatLogParser();
+
+		assertThrows(CombatlogParserException.class, () -> parser.parse("not a combat record", FILE_TIMESTAMP, null));
+	}
+
+	private List<String> fixtureRecords() throws Exception {
+		try (var reader = new BufferedReader(
+				new InputStreamReader(getClass().getResourceAsStream("/combatlogs.txt"), CHARSET))) {
+			return reader.lines().toList();
+		}
 	}
 
 }

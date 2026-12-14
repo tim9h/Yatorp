@@ -4,12 +4,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class Effect {
-
-	private static final Logger LOGGER = LogManager.getLogger(Effect.class);
 
 	private static final Pattern PATTERN = Pattern.compile(
 			"^([a-zA-Z- ]+) \\{(\\d+)}(?:: ([a-zA-Z ]*) \\{(\\d+)})?(?: (.*) \\{(\\d*)\\}|\\/(.*) \\{(\\d*)\\})?");
@@ -54,7 +50,7 @@ public class Effect {
 					parseDefaultEffect(matcher);
 				}
 			} else {
-				LOGGER.warn(() -> "Unable to parse effect: " + effect);
+				throw new IllegalArgumentException("Invalid combat log effect structure");
 			}
 		}
 	}

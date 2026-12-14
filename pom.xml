@@ -13,6 +13,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.target>27</maven.compiler.target>
 		<maven.compiler.source>27</maven.compiler.source>
+		<swtor.soak.duration>PT1H</swtor.soak.duration>
 	</properties>
 
 	<build>
@@ -36,33 +37,15 @@
 	<dependencies>
 
 		<dependency>
-			<groupId>com.google.inject</groupId>
-			<artifactId>guice</artifactId>
-			<version>7.0.0</version>
-		</dependency>
-
-		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-lang3</artifactId>
 			<version>3.22.0</version>
 		</dependency>
 
 		<dependency>
-			<groupId>commons-io</groupId>
-			<artifactId>commons-io</artifactId>
-			<version>2.22.0</version>
-		</dependency>
-
-		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
 			<artifactId>log4j-api</artifactId>
 			<version>2.26.1</version>
-		</dependency>
-
-		<dependency>
-			<groupId>com.profesorfalken</groupId>
-			<artifactId>jPowerShell</artifactId>
-			<version>3.3.1</version>
 		</dependency>
 
 		<dependency>
@@ -86,13 +69,6 @@
 			<scope>test</scope>
 		</dependency>
 
-		<dependency>
-			<groupId>org.apache.commons</groupId>
-			<artifactId>commons-rng-simple</artifactId>
-			<version>1.7</version>
-			<scope>test</scope>
-		</dependency>
-
 	</dependencies>
 
 	<distributionManagement>
@@ -102,5 +78,25 @@
 			<url>https://maven.pkg.github.com/tim9h/Yatorp</url>
 		</repository>
 	</distributionManagement>
+
+	<profiles>
+		<profile>
+			<id>memory-soak</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<systemPropertyVariables>
+								<swtor.soak>true</swtor.soak>
+								<swtor.soak.duration>${swtor.soak.duration}</swtor.soak.duration>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

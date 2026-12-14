@@ -1,105 +1,148 @@
 package dev.tim9h.swtor.parser.bean;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.regex.Pattern;
+import java.util.Objects;
 
-import dev.tim9h.swtor.parser.utils.CombatlogParserException;
-import dev.tim9h.swtor.parser.utils.CombatlogParserException.Type;
+import dev.tim9h.swtor.parser.utils.CombatLogParser;
 
-public class CombatLog {
+public final class CombatLog implements CombatLogEvent {
 
-	private static final Pattern PATTERN = Pattern
-			.compile("^\\[(.+)\\] \\[(.*)\\] \\[(.*)\\] \\[(.*)\\] \\[(.*)\\](?: \\((.*)\\))?(?: <(.*)>)?$");
+	private final LocalTime time;
 
-	private LocalTime timestamp;
+	private final LocalDateTime timestamp;
 
-	private Entity source;
+	private final Entity sourceEntity;
 
-	private Entity target;
+	private final Entity targetEntity;
 
-	private Ability ability;
+	private final Actor source;
 
-	private Effect effect;
+	private final Actor target;
 
-	private String misc;
+	private final Ability ability;
 
-	private String version;
+	private final Effect effect;
 
-	public CombatLog(String log) throws CombatlogParserException {
-		var matcher = PATTERN.matcher(log);
-		if (matcher.find() && matcher.groupCount() >= 7) {
-			setTimestamp(matcher.group(1));
-			setSource(matcher.group(2));
-			setTarget(matcher.group(3));
-			setAbility(matcher.group(4));
-			setEffect(matcher.group(5));
-			setMisc(matcher.group(6));
-			setVersion(matcher.group(7));
-		} else {
-			throw new CombatlogParserException(Type.UNPARSABLE_COMBATLOG);
-		}
+	private final String misc;
+
+	private final String rawSuffix;
+
+	private final BigDecimal threat;
+
+	private final String versionTag;
+
+	private final RecordFamily recordFamily;
+
+	private final String recordFamilyId;
+
+	private final CombatEventPayload payload;
+
+	public CombatLog(String log) {
+		this(new CombatLogParser().parseRecord(log, LocalDateTime.of(1970, 1, 1, 0, 0), null));
 	}
 
-	public LocalTime getTimestamp() {
+	public CombatLog(CombatLogParser.ParsedRecord parsedRecord) {
+		Objects.requireNonNull(parsedRecord);
+		time = parsedRecord.time();
+		timestamp = parsedRecord.timestamp();
+		sourceEntity = parsedRecord.sourceEntity();
+		targetEntity = parsedRecord.targetEntity();
+		source = parsedRecord.source();
+		target = parsedRecord.target();
+		ability = parsedRecord.ability();
+		effect = parsedRecord.effect();
+		misc = parsedRecord.misc();
+		rawSuffix = parsedRecord.rawSuffix();
+		threat = parsedRecord.threat();
+		versionTag = parsedRecord.versionTag();
+		recordFamily = parsedRecord.recordFamily();
+		recordFamilyId = parsedRecord.recordFamilyId();
+		payload = parsedRecord.payload();
+	}
+
+	@Override
+	public LocalDateTime timestamp() {
 		return timestamp;
 	}
 
-	public void setTimestamp(String timestamp) {
-		this.timestamp = LocalTime.parse(timestamp);
+	public LocalTime getTimestamp() {
+		return time;
 	}
 
-	public Entity getSource() {
+	@Override
+	public Actor source() {
 		return source;
 	}
 
-	public void setSource(String source) {
-		this.source = new Entity(source);
+	public Entity getSource() {
+		return sourceEntity;
 	}
 
-	public Entity getTarget() {
+	@Override
+	public Actor target() {
 		return target;
 	}
 
-	public void setTarget(String target) {
-		this.target = new Entity(target);
+	public Entity getTarget() {
+		return targetEntity;
+	}
+
+	@Override
+	public Ability ability() {
+		return ability;
 	}
 
 	public Ability getAbility() {
 		return ability;
 	}
 
-	public void setAbility(String ability) {
-		this.ability = new Ability(ability);
-	}
-
 	public Effect getEffect() {
 		return effect;
-	}
-
-	public void setEffect(String effect) {
-		this.effect = new Effect(effect);
 	}
 
 	public String getMisc() {
 		return misc;
 	}
 
-	public void setMisc(String misc) {
-		this.misc = misc;
-	}
-
 	public String getVersion() {
-		return version;
+		return versionTag;
 	}
 
-	public void setVersion(String version) {
-		this.version = version;
+	@Override
+	public RecordFamily recordFamily() {
+		return recordFamily;
+	}
+
+	@Override
+	public String recordFamilyId() {
+		return recordFamilyId;
+	}
+
+	@Override
+	public CombatEventPayload payload() {
+		return payload;
+	}
+
+	@Override
+	public String rawSuffix() {
+		return rawSuffix;
+	}
+
+	@Override
+	public BigDecimal threat() {
+		return threat;
+	}
+
+	@Override
+	public String versionTag() {
+		return versionTag;
 	}
 
 	@Override
 	public String toString() {
-		return "CombatLog [timestamp=" + timestamp + ", source=" + source + ", target=" + target + ", " + ability + ", "
-				+ effect + "]";
+		return "CombatLog [timestamp=" + timestamp + ", source=" + sourceEntity + ", target=" + targetEntity + ", "
+				+ ability + ", " + recordFamily + "]";
 	}
-
 }

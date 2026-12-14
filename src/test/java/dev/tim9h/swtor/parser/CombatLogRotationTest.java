@@ -1,0 +1,112 @@
+package dev.tim9h.swtor.parser;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import dev.tim9h.swtor.parser.bean.CombatLog;
+
+class CombatLogRotationTest {
+
+	private static final Charset CHARSET = Charset.forName("windows-1252");
+
+	private static final String OLD_NAME = "combat_2026-12-14_20_59_00_000000.txt";
+
+	private static final String NEW_NAME = "combat_2026-12-14_21_00_00_000001.txt";
+
+	@TempDir
+	Path directory;
+
+	private final CombatLogWatcher watcher = new CombatLogWatcher();
+
+	private final List<CombatLog> received = new CopyOnWriteArrayList<>();
+
+	@AfterEach
+	void stopWatcher() {
+		watcher.stopWatching();
+	}
+
+	@Test
+	void selectsNewestExistingLogAndIgnoresOlderAppends() throws Exception {
+		var records = fixtureRecords();
+		var oldFile = directory.resolve(OLD_NAME);
+		var newFile = directory.resolve(NEW_NAME);
+		writeRecord(oldFile, records.getFirst());
+		writeRecord(newFile, records.get(1));
+
+		watcher.startWatching(received::add, directory);
+		appendRecord(oldFile, records.get(2));
+		appendRecord(newFile, records.get(3));
+		awaitCount(1);
+
+		assertEquals(List.of(new CombatLog(records.get(3)).getTimestamp()),
+				received.stream().map(CombatLog::getTimestamp).toList());
+	}
+
+	@Test
+	void waitsForFirstMatchingLogAndReadsItFromBeginning() throws Exception {
+		watcher.startWatching(received::add, directory);
+		var record = fixtureRecords().getFirst();
+		writeRecord(directory.resolve(NEW_NAME), record);
+
+		awaitCount(1);
+
+		assertEquals(List.of(new CombatLog(record).getTimestamp()),
+				received.stream().map(CombatLog::getTimestamp).toList());
+	}
+
+	@Test
+	void switchesToNewerFileAndIgnoresThePreviousFile() throws Exception {
+		var records = fixtureRecords();
+		var oldFile = directory.resolve(OLD_NAME);
+		var newFile = directory.resolve(NEW_NAME);
+		writeRecord(oldFile, records.getFirst());
+		watcher.startWatching(received::add, directory);
+
+		var rotationStarted = System.nanoTime();
+		writeRecord(newFile, records.get(1));
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2))
+				.untilAsserted(() -> assertEquals(1, received.size()));
+		assertTrue(Duration.ofNanos(System.nanoTime() - rotationStarted).compareTo(Duration.ofSeconds(2)) < 0);
+		appendRecord(oldFile, records.get(2));
+		appendRecord(newFile, records.get(3));
+		org.awaitility.Awaitility.await().during(Duration.ofMillis(300)).atMost(Duration.ofSeconds(2))
+				.untilAsserted(() -> assertEquals(
+						List.of(new CombatLog(records.get(1)).getTimestamp(),
+								new CombatLog(records.get(3)).getTimestamp()),
+						received.stream().map(CombatLog::getTimestamp).toList()));
+	}
+
+	private void writeRecord(Path path, String record) throws Exception {
+		Files.writeString(path, record + "\r\n", CHARSET);
+	}
+
+	private void appendRecord(Path path, String record) throws Exception {
+		Files.writeString(path, record + "\r\n", CHARSET, StandardOpenOption.APPEND);
+	}
+
+	private void awaitCount(int expected) {
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
+				.untilAsserted(() -> assertEquals(expected, received.size()));
+	}
+
+	private List<String> fixtureRecords() throws Exception {
+		try (var reader = new BufferedReader(
+				new InputStreamReader(getClass().getResourceAsStream("/combatlogs.txt"), CHARSET))) {
+			return reader.lines().toList();
+		}
+	}
+}

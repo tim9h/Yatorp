@@ -4,12 +4,8 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class Entity {
-
-	private static final Logger LOGGER = LogManager.getLogger(Entity.class);
 
 	private static final Pattern PATTERN_PLAYER = Pattern.compile(
 			"^(@)?(.+)#(\\d+)(?:\\/(.+) \\{(\\d+)\\}:(\\d+))?\\|\\(([-0-9]*\\.\\d*),([-0-9]*\\.\\d*),([-0-9]*\\.\\d*),([-0-9]*\\.\\d*)\\)\\|\\((\\d*)\\/(\\d*)\\)$");
@@ -80,7 +76,7 @@ public class Entity {
 					setValue0(Integer.parseInt(matcher.group(8)));
 					setValue1(Integer.parseInt(matcher.group(9)));
 				} else {
-					LOGGER.warn(() -> "unable to parse entity: " + entity);
+					throw new IllegalArgumentException("Invalid combat log entity structure");
 				}
 			}
 		}

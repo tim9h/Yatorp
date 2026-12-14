@@ -2,9 +2,12 @@
 
 ## Decision 1: Use the live local logs as the format compatibility baseline
 
-**Decision**: The supported baseline is the five-bracket SWTOR record structure observed in the
-user's current local logs. Expand the committed fixture with redacted samples for observed live
-record families and suffix variations. Do not check raw personal combat logs into the repository.
+**Decision**: Support only the record types observed in the committed fixture and inspected live
+logs: `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`,
+`Restore`, and `Spend`. Keep the five-bracket SWTOR structure as the parser baseline, add redacted
+fixtures for observed live-only families and suffix variations, and do not check raw personal
+combat logs into the repository. Throw a typed exception for any unrecognized record type; the
+watcher converts it to a diagnostic and proceeds with later records.
 
 **Rationale**:
 
@@ -15,6 +18,9 @@ record families and suffix variations. Do not check raw personal combat logs int
   and `RemoveEffect`.
 - The local logs also contained `ModifyCharges`, `Restore`, and `Spend`, which the fixture did not
   cover. The active file grew while it was inspected, so counts represent a snapshot.
+- The observed `ModifyCharges` payload includes a charge count and identifier, while `Restore` and
+  `Spend` include a resource name and numeric value. Add redacted fixture examples for these
+  payload shapes; do not retain raw actors or identifiers from the live files.
 - Live lines had CRLF endings and reached 339 characters. Two files contained non-ASCII bytes that
   are not valid UTF-8; the current listener explicitly decodes as Windows-1252. The fixture is
   ASCII-only, so it does not verify the live encoding.
@@ -28,6 +34,8 @@ record families and suffix variations. Do not check raw personal combat logs int
 
 - Treat the committed fixture as authoritative: rejected because it omits three record families
   present in current local logs.
+- Accept any syntactically valid event family as a generic event: rejected because unknown types
+  must fail explicitly and be added later with a typed model and fixture.
 - Copy whole live logs into tests: rejected because they contain user data and are unnecessary for
   parser coverage.
 - Trust public format descriptions over current local files: rejected as the only source because

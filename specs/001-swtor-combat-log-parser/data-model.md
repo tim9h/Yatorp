@@ -54,22 +54,23 @@ One completed record from the five-section SWTOR combat-log line format.
 | `source` | `Actor?` | May be absent for metadata events. |
 | `target` | `Actor?` | May be empty or use `=` to refer to the source. |
 | `ability` | `Ability?` | Preserve both display text and its identifier when present. |
-| `recordFamily` | `String` / enum | Event-family name from the fifth bracket section; retain unknown names. |
+| `recordFamily` | Enum | One of `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, or `Spend`. |
 | `recordFamilyId` | Decimal identifier string | Preserve as text to avoid overflow or loss of large identifiers. |
 | `payload` | Typed event-family value | Holds event-specific effect, state, resource, area, or discipline data. |
 | `rawSuffix` | Optional string | Preserve any unclassified trailing metadata without treating it as a version. |
 | `threat` | Optional decimal | Parsed from a numeric angle-bracket suffix when present. |
 | `versionTag` | Optional string | Parsed from a `v...` suffix when present. |
 
-Use an immutable common event contract with typed variants for effect changes, state/metadata
-events, resource events, and unknown event families. Recognized event IDs and names remain
-available even if a future version introduces an unfamiliar payload.
+Use an immutable common event contract with typed variants for effect changes, state/metadata,
+area, discipline, and resource events. The initial supported families are exactly those listed
+above. Do not construct a generic event for an unrecognized type.
 
 ### Actor
 
 Represents a player, NPC, companion, empty actor, or source alias.
 
-- `entityId` and `companionId`: preserve identifiers as decimal strings.
+- `entityId`, optional `entityInstanceId`, optional `companionId`, and optional
+  `companionInstanceId`: preserve identifiers as decimal strings.
 - `kind` and `displayName`: preserve player/NPC classification and Unicode display text.
 - `companion`, `position`, `orientation`, `currentHealth`, `maximumHealth`, `currentResource`,
   and `maximumResource`: optional values when present in the record.
@@ -87,19 +88,22 @@ Represents an optional action/ability descriptor.
 ### Event Payload Variants
 
 - **EffectChange**: `actionFamily`, `actionIdentifier`, `effectName`, and `effectIdentifier`;
-  includes `ApplyEffect`, `RemoveEffect`, and `ModifyCharges`.
+  includes `ApplyEffect`, `RemoveEffect`, and `ModifyCharges`. `ModifyCharges` additionally
+  carries optional non-negative integer `charges` and optional decimal-string `chargesIdentifier`
+  from its observed `(N charges {id})` payload.
 - **StateEvent**: `eventName`, `eventIdentifier`, and optional `stateValue`; includes generic
   `Event` records such as target changes.
 - **AreaEntered**: `areaName`, `areaIdentifier`, optional `difficultyName`, and optional
   `difficultyIdentifier`.
 - **DisciplineChanged**: `combatStyleName`, `combatStyleIdentifier`, `disciplineName`, and
   `disciplineIdentifier`.
-- **ResourceEvent**: `action`, `resourceName`, and `value`; includes `Restore` and `Spend`.
-- **UnknownEvent**: `familyName`, optional `familyIdentifier`, and structured `rawFields` for an
-  unrecognized family or payload, with a diagnostic.
+- **ResourceEvent**: `action`, `resourceName`, `resourceIdentifier`, and numeric `value`; includes
+  `Restore` and `Spend`.
 
-The variants are driven by observed records and the documented supported game format; they are
-not an exhaustive hard-coded list of numeric IDs.
+The initial variants are driven by observed record types in the committed fixture and inspected
+live logs. An unrecognized record family or type within a family throws
+`UnsupportedCombatLogTypeException`; it is not represented by an `UnknownEvent`. Add support only
+with a typed model and an acceptance fixture.
 
 ## Parser Diagnostic
 
@@ -107,13 +111,15 @@ Represents a recoverable problem associated with a file or record.
 
 | Field | Type | Rules |
 |------|------|-------|
-| `kind` | Enum | `MALFORMED_RECORD`, `UNKNOWN_RECORD`, `OVERSIZED_LINE`, `FILE_UNAVAILABLE`, or `IO_ERROR`. |
+| `kind` | Enum | `MALFORMED_RECORD`, `UNSUPPORTED_RECORD_TYPE`, `OVERSIZED_LINE`, `FILE_UNAVAILABLE`, or `IO_ERROR`. |
 | `path` | `Path?` | File associated with the issue, if known. |
 | `byteOffset` | Non-negative integer? | Offset where processing detected the issue, if known. |
 | `message` | String | Concise and actionable; must not include a full raw line or character names by default. |
 
-Malformed or unsupported lines produce a diagnostic and do not prevent subsequent complete lines
-from being processed. Directory and active-file access errors are retried where possible.
+Malformed lines produce a diagnostic and do not prevent subsequent complete lines from being
+processed. A direct parser call throws `UnsupportedCombatLogTypeException` for an unrecognized
+record type; the watcher catches it at the line boundary, emits an `UNSUPPORTED_RECORD_TYPE`
+diagnostic, and continues. Directory and active-file access errors are retried where possible.
 
 ## Input and Resource Invariants
 

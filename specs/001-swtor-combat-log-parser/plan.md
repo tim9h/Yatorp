@@ -128,10 +128,11 @@ platform-test policy.
 4. Decode bytes with an explicit Windows-1252 charset, split on CRLF or LF, and retain an incomplete
    trailing record until its line ending arrives. Use a reusable read buffer and a 64 KiB maximum
    line size.
-5. Model common record fields once and use typed event-family variants for effect, state/metadata,
-   and resource events. Preserve unknown action names and raw structured fields in an unknown-event
-   variant. Treat a numeric angle-bracket suffix as threat data and a `v...` suffix as version
-   metadata; retain the raw suffix for forward compatibility.
+5. Model common record fields once and use typed variants only for the eight record types observed
+   in the committed fixture and inspected live logs. Throw `UnsupportedCombatLogTypeException`
+   for an unrecognized family or type; the watcher converts it to a structured diagnostic and
+   continues with later lines. Treat numeric angle-bracket suffixes as threat data and `v...`
+   suffixes as version metadata; retain the raw suffix for forward compatibility.
 6. Deliver records and diagnostics serially to consumers from one worker. Do not queue the full
    backlog in memory. Keep Log4j2 for operational logging and avoid logging entire user records.
 
@@ -142,7 +143,7 @@ platform-test policy.
 | Watch notifications are coalesced, delayed, or lost | Reconcile file state on timed polls and rescan on `OVERFLOW`. |
 | Rotation occurs while a file is open | Close the channel after each read cycle; test rename/create behavior on Windows and Linux. |
 | Live records contain character names or other user data | Use redacted fixtures; never commit raw local combat logs or log full malformed lines. |
-| SWTOR adds record families or changes suffix meaning | Preserve unknown fields, diagnose unsupported structures, and add compatibility fixtures from current logs. |
+| SWTOR adds record families or changes suffix meaning | Throw a typed unsupported-record exception, surface a watcher diagnostic, and add the new type only with a typed model and acceptance fixture. |
 | Default Documents location is redirected | Keep a platform-aware default resolver and retain explicit path configuration. |
 
 ## Complexity Tracking

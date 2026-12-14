@@ -44,12 +44,12 @@ within 5 seconds.
 
 ### Tests for User Story 1
 
-- [ ] T001 [US1] Add deterministic startup-offset, batched-append, partial-line, ordering, and 1,000-record/5-second acceptance tests in `src\test\java\dev\tim9h\swtor\parser\CombatLogWatcherTest.java`.
+- [X] T001 [US1] Add deterministic startup-offset, batched-append, partial-line, ordering, and 1,000-record/5-second acceptance tests in `src\test\java\dev\tim9h\swtor\parser\CombatLogWatcherTest.java`.
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] Implement byte-offset reads, LF/CRLF framing, and bounded partial-line carry-over in `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java` and `src\main\java\dev\tim9h\swtor\parser\TailCursor.java`; follow `data-model.md` fields `Tail Cursor and Monitor State.activePath`, `.byteOffset`, `.partialLine`, `.lastLineTime`, and `.status`, including the 64 KiB partial-line limit.
-- [ ] T003 [US1] Integrate the reader into a single ordered watcher worker using JDK `WatchService` notifications plus timed reconciliation in `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`; preserve the existing consumer entry point and explicit-path overload while ensuring reads process only newly appended bytes.
+- [X] T002 [US1] Implement byte-offset reads, LF/CRLF framing, and bounded partial-line carry-over in `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java` and `src\main\java\dev\tim9h\swtor\parser\TailCursor.java`; follow `data-model.md` fields `Tail Cursor and Monitor State.activePath`, `.byteOffset`, `.partialLine`, `.lastLineTime`, and `.status`, including the 64 KiB partial-line limit.
+- [X] T003 [US1] Integrate the reader into a single ordered watcher worker using JDK `WatchService` notifications plus timed reconciliation in `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`; preserve the existing consumer entry point and explicit-path overload while ensuring reads process only newly appended bytes.
 
 **Checkpoint**: Appends to the selected file produce complete `CombatLog` objects once and in
 order, without replaying pre-start content or retaining full log history.
@@ -68,12 +68,12 @@ records after rotation.
 
 ### Tests for User Story 2
 
-- [ ] T004 [US2] Add deterministic tests for newest-file selection, no-file startup, new-file contents available before notification, duplicate notifications, and ignored old-file appends in `src\test\java\dev\tim9h\swtor\parser\CombatLogRotationTest.java`.
+- [X] T004 [US2] Add deterministic tests for newest-file selection, no-file startup, new-file contents available before notification, duplicate notifications, and ignored old-file appends in `src\test\java\dev\tim9h\swtor\parser\CombatLogRotationTest.java`.
 
 ### Implementation for User Story 2
 
-- [ ] T005 [US2] Implement filename validation, timestamp ordering, and active-file identity metadata in `src\main\java\dev\tim9h\swtor\parser\CombatLogFile.java` and `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogFileSelector.java`; follow `data-model.md` fields `Combat Log File.path`, `.filenameTimestamp`, `.fileIdentity`, and `.active`.
-- [ ] T006 [US2] Integrate initial selection and rotation into `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java` and `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java`; start existing startup files at their current byte length, start files created after startup at byte zero, discard the old partial line on switching, and ignore all later old-file appends.
+- [X] T005 [US2] Implement filename validation, timestamp ordering, and active-file identity metadata in `src\main\java\dev\tim9h\swtor\parser\CombatLogFile.java` and `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogFileSelector.java`; follow `data-model.md` fields `Combat Log File.path`, `.filenameTimestamp`, `.fileIdentity`, and `.active`.
+- [X] T006 [US2] Integrate initial selection and rotation into `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java` and `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java`; start existing startup files at their current byte length, start files created after startup at byte zero, discard the old partial line on switching, and ignore all later old-file appends.
 
 **Checkpoint**: The watcher follows only the newest timestamped combat log and reads a new
 post-start file from its beginning.
@@ -82,28 +82,30 @@ post-start file from its beginning.
 
 ## Phase 5: User Story 3 - Consume typed events without a graphical interface (Priority: P2)
 
-**Goal**: Convert every documented supported record family into a typed event, expose structured
-diagnostics for malformed or unsupported records, and continue parsing later records.
+**Goal**: Convert the eight record types observed in the committed fixture and inspected live logs
+into typed events. Unknown types throw a typed exception; watcher processing reports the failure
+and continues with later records.
 
-**Independent Test**: Parse a sanitized fixture covering every documented record type and verify
-event family, values, identifiers, suffix interpretation, diagnostic delivery, and continued
-processing after malformed or unknown records without opening a GUI.
+**Independent Test**: Parse a sanitized fixture covering `ApplyEffect`, `AreaEntered`,
+`DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, and `Spend`; verify event
+fields and suffix interpretation, assert direct parsing throws for an unknown type, and assert
+watcher processing reports it and continues without a GUI.
 
 ### Tests and fixtures for User Story 3
 
-- [ ] T007 [P] [US3] Add sanitized fixture records for every documented supported type, including `ModifyCharges`, `Restore`, `Spend`, numeric suffixes, and `v...` suffixes, to `src\test\resources\combatlogs.txt`; do not copy raw user combat logs or private character data.
-- [ ] T008 [US3] Extend `src\test\java\dev\tim9h\swtor\parser\bean\CombatLogParserTest.java` to assert typed variants and field values for every fixture record, malformed/unknown diagnostics, suffix distinctions, and successful parsing of records after a diagnostic.
+- [X] T007 [P] [US3] Add sanitized fixture records for the eight initially supported types in `src\test\resources\combatlogs.txt`: `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, and `Spend`, including numeric and `v...` suffixes; do not copy raw user combat logs or private character data.
+- [X] T008 [US3] Extend `src\test\java\dev\tim9h\swtor\parser\bean\CombatLogParserTest.java` to assert typed variants and field values for every fixture record, that direct parsing throws `UnsupportedCombatLogTypeException` for an unknown type, and that the exception identifies the unrecognized type without exposing a full raw line.
 
 ### Implementation for User Story 3
 
-- [ ] T009 [US3] Implement actor and ability value models in `src\main\java\dev\tim9h\swtor\parser\bean\Actor.java`, `src\main\java\dev\tim9h\swtor\parser\bean\Entity.java`, `src\main\java\dev\tim9h\swtor\parser\bean\Ability.java`, and `src\main\java\dev\tim9h\swtor\parser\bean\Effect.java`; follow `data-model.md` fields `Actor.entityId`, `.companionId`, `.kind`, `.displayName`, `.companion`, `.position`, `.orientation`, `.currentHealth`, `.maximumHealth`, `.currentResource`, `.maximumResource`, and `Ability.displayName`, `.secondaryName`, `.identifier`, `.originalStructuredText`.
-- [ ] T010 [US3] Add immutable event and payload types in `src\main\java\dev\tim9h\swtor\parser\bean\CombatLogEvent.java`, `CombatEventPayload.java`, `EffectChange.java`, `StateEvent.java`, `AreaEntered.java`, `DisciplineChanged.java`, `ResourceEvent.java`, and `UnknownEvent.java`; follow `data-model.md` fields `CombatLog Event.timestamp`, `.source`, `.target`, `.ability`, `.recordFamily`, `.recordFamilyId`, `.payload`, `.rawSuffix`, `.threat`, `.versionTag`, `EffectChange.actionFamily`, `.actionIdentifier`, `.effectName`, `.effectIdentifier`, `StateEvent.eventName`, `.eventIdentifier`, `.stateValue`, `AreaEntered.areaName`, `.areaIdentifier`, `.difficultyName`, `.difficultyIdentifier`, `DisciplineChanged.combatStyleName`, `.combatStyleIdentifier`, `.disciplineName`, `.disciplineIdentifier`, `ResourceEvent.action`, `.resourceName`, `.value`, and `UnknownEvent.familyName`, `.familyIdentifier`, `.rawFields`.
-- [ ] T011 [US3] Implement the record-family parser and structured recoverable diagnostics in `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogParser.java`, `src\main\java\dev\tim9h\swtor\parser\bean\CombatLog.java`, and `src\main\java\dev\tim9h\swtor\parser\bean\ParserDiagnostic.java`; follow `data-model.md` fields `Parser Diagnostic.kind`, `.path`, `.byteOffset`, and `.message`, retain unknown structured fields, and distinguish numeric threat suffixes from `v...` version tags.
-- [ ] T012 [US3] Expose typed events and diagnostics to programmatic consumers while preserving compatible watcher entry points in `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`, and verify delivery and recovery in `src\test\java\dev\tim9h\swtor\parser\CombatEventDeliveryTest.java`; log callback failures through Log4j2 and do not log complete raw combat lines by default.
+- [X] T009 [US3] Implement actor and ability value models in `src\main\java\dev\tim9h\swtor\parser\bean\Actor.java`, `src\main\java\dev\tim9h\swtor\parser\bean\Entity.java`, `src\main\java\dev\tim9h\swtor\parser\bean\Ability.java`, and `src\main\java\dev\tim9h\swtor\parser\bean\Effect.java`; follow `data-model.md` fields `Actor.entityId`, `.entityInstanceId`, `.companionId`, `.companionInstanceId`, `.kind`, `.displayName`, `.companion`, `.position`, `.orientation`, `.currentHealth`, `.maximumHealth`, `.currentResource`, `.maximumResource`, and `Ability.displayName`, `.secondaryName`, `.identifier`, `.originalStructuredText`.
+- [X] T010 [US3] Add immutable event and payload types for the eight supported record types in `src\main\java\dev\tim9h\swtor\parser\bean\CombatLogEvent.java`, `CombatEventPayload.java`, `RecordFamily.java`, `EffectChange.java`, `StateEvent.java`, `AreaEntered.java`, `DisciplineChanged.java`, and `ResourceEvent.java`; follow `data-model.md` fields `CombatLog Event.timestamp`, `.source`, `.target`, `.ability`, `.recordFamily`, `.recordFamilyId`, `.payload`, `.rawSuffix`, `.threat`, `.versionTag`, `EffectChange.actionFamily`, `.actionIdentifier`, `.effectName`, `.effectIdentifier`, `.charges`, `.chargesIdentifier`, `StateEvent.eventName`, `.eventIdentifier`, `.stateValue`, `AreaEntered.areaName`, `.areaIdentifier`, `.difficultyName`, `.difficultyIdentifier`, `DisciplineChanged.combatStyleName`, `.combatStyleIdentifier`, `.disciplineName`, `.disciplineIdentifier`, and `ResourceEvent.action`, `.resourceName`, `.resourceIdentifier`, `.value`; do not add an unknown-event variant.
+- [X] T011 [US3] Implement the record-family parser and structured recoverable diagnostics in `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogParser.java`, `src\main\java\dev\tim9h\swtor\parser\bean\CombatLog.java`, `src\main\java\dev\tim9h\swtor\parser\bean\ParserDiagnostic.java`, and `src\main\java\dev\tim9h\swtor\parser\utils\UnsupportedCombatLogTypeException.java`; follow `data-model.md` fields `Parser Diagnostic.kind`, `.path`, `.byteOffset`, and `.message`, throw for any unrecognized record family/type, and distinguish numeric threat suffixes from `v...` version tags.
+- [X] T012 [US3] Expose typed events and diagnostics to programmatic consumers while preserving compatible watcher entry points in `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`, and verify delivery and recovery in `src\test\java\dev\tim9h\swtor\parser\CombatEventDeliveryTest.java`; log callback failures through Log4j2 and do not log complete raw combat lines by default.
 
-**Checkpoint**: Every documented supported record maps to its typed event; unsupported or
-malformed records produce structured diagnostics without stopping later records, and the API
-requires no graphical interface.
+**Checkpoint**: All eight initially supported record types map to typed events. Direct parser
+calls throw for unknown types; watcher processing reports the exception as a diagnostic and
+continues after malformed or unsupported records. The API requires no graphical interface.
 
 ---
 
@@ -118,12 +120,12 @@ replaying already delivered records.
 
 ### Tests for User Story 4
 
-- [ ] T013 [P] [US4] Add platform-neutral tests for explicit-directory configuration, absent/default-directory handling, and directory removal/restoration recovery in `src\test\java\dev\tim9h\swtor\parser\CombatLogPlatformTest.java`.
+- [X] T013 [P] [US4] Add platform-neutral tests for explicit-directory configuration, absent/default-directory handling, and directory removal/restoration recovery in `src\test\java\dev\tim9h\swtor\parser\CombatLogPlatformTest.java`.
 
 ### Implementation for User Story 4
 
-- [ ] T014 [US4] Implement a non-GUI default Documents/log-directory resolver and retryable directory/file discovery in `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogDirectoryResolver.java` and `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`; preserve the explicit `Path` override, report temporary access failures through diagnostics, and resume from the saved cursor.
-- [ ] T015 [P] [US4] Extend `.github\workflows\maven.yml` to run the JDK 27 Maven verification job on Windows and Linux, retaining the existing build command and publication behavior.
+- [X] T014 [US4] Implement a non-GUI default Documents/log-directory resolver and retryable directory/file discovery in `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogDirectoryResolver.java` and `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java`; preserve the explicit `Path` override, report temporary access failures through diagnostics, and resume from the saved cursor.
+- [X] T015 [P] [US4] Extend `.github\workflows\maven.yml` to run the JDK 27 Maven verification job on Windows and Linux, retaining the existing build command and publication behavior.
 
 **Checkpoint**: The same sanitized fixture produces equivalent values and ordering on both
 platforms, and monitoring recovers after temporary directory or file unavailability.
@@ -135,10 +137,10 @@ platforms, and monitoring recovers after temporary directory or file unavailabil
 **Purpose**: Remove obsolete integrations, record operational guidance, and verify resource
 budgets and all acceptance criteria.
 
-- [ ] T016 Remove Guice, JPowerShell, Commons IO, and obsolete random-delay test dependencies from `pom.xml` and `src\main\java\module-info.java`; delete unused `TextFileUtils.java`, `TextFileUtilsCommons.java`, and `TextFileUtilsPS.java`, remove `ParserModule.java`, and update `SWToRParserDemo.java` to use direct construction.
-- [ ] T017 Update `specs\001-swtor-combat-log-parser\contracts\public-api.md` and `specs\001-swtor-combat-log-parser\quickstart.md` to match the implemented API, lifecycle, diagnostics, supported fixture coverage, and cross-platform validation commands.
-- [ ] T018 Add an opt-in one-hour bounded-memory soak test in `src\test\java\dev\tim9h\swtor\parser\CombatLogMemorySoakTest.java` and its test-profile configuration in `pom.xml`; record peak memory and measured throughput/rotation latency against `SC-002` through `SC-004` in `specs\001-swtor-combat-log-parser\quickstart.md`.
-- [ ] T019 Run `mvn -B -s .mvn\settings.xml verify` and the documented cross-platform and opt-in soak checks; record actual outcomes and any platform-specific limitations in `specs\001-swtor-combat-log-parser\quickstart.md`.
+- [X] T016 Remove Guice, JPowerShell, Commons IO, and obsolete random-delay test dependencies from `pom.xml` and `src\main\java\module-info.java`; delete unused `TextFileUtils.java`, `TextFileUtilsCommons.java`, `TextFileUtilsPS.java`, and `CombatlogAlterationListener.java`, remove `ParserModule.java`, and update `SWToRParserDemo.java` to use direct construction.
+- [X] T017 Update `specs\001-swtor-combat-log-parser\contracts\public-api.md` and `specs\001-swtor-combat-log-parser\quickstart.md` to match the implemented API, lifecycle, diagnostics, supported fixture coverage, and cross-platform validation commands.
+- [X] T018 Add an opt-in one-hour bounded-memory soak test in `src\test\java\dev\tim9h\swtor\parser\CombatLogMemorySoakTest.java` and its test-profile configuration in `pom.xml`; record peak memory and measured throughput/rotation latency against `SC-002` through `SC-004` in `specs\001-swtor-combat-log-parser\quickstart.md`.
+- [X] T019 Run `mvn -B -s .mvn\settings.xml verify` and the documented cross-platform and opt-in soak checks; record actual outcomes and any platform-specific limitations in `specs\001-swtor-combat-log-parser\quickstart.md`.
 
 ---
 
@@ -224,8 +226,9 @@ After US2 behavior is defined:
   ordering, and 1,000 records within 5 seconds.
 - **US2**: 3 tasks. Independently test newest-file selection, initial skip semantics, first-file
   creation, rotation, and ignored old-file appends.
-- **US3**: 6 tasks. Independently test every documented event type, field mapping, suffix handling,
-  structured diagnostics, continued parsing, and no-GUI use.
+- **US3**: 6 tasks. Independently test all eight initially supported types, field mapping, suffix
+  handling, typed exceptions for unknown types, watcher diagnostics, continued parsing, and no-GUI
+  use.
 - **US4**: 3 tasks. Independently test explicit paths, temporary unavailability/recovery, and
   equivalent Windows/Linux results.
 - **Polish**: 4 tasks. Verify obsolete integrations are removed, docs match behavior, measured

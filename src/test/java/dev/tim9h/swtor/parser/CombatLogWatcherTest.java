@@ -1,84 +1,122 @@
 package dev.tim9h.swtor.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.net.URISyntaxException;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
-import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-import org.apache.commons.rng.simple.RandomSource;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.awaitility.Awaitility;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.TestInstance.Lifecycle;
+import org.junit.jupiter.api.io.TempDir;
 
-import com.google.inject.Guice;
-import com.google.inject.Inject;
+import dev.tim9h.swtor.parser.bean.CombatLog;
 
-@TestInstance(Lifecycle.PER_CLASS)
 class CombatLogWatcherTest {
 
-	private static final Logger LOGGER = LogManager.getLogger(CombatLogWatcherTest.class);
+	private static final Charset CHARSET = Charset.forName("windows-1252");
+	private static final String LOG_NAME = "combat_2026-12-14_21_00_00_000001.txt";
 
-	@Inject
-	private CombatLogWatcher watcher;
+	@TempDir
+	Path directory;
 
-	private Path fakeLogDir;
+	private final CombatLogWatcher watcher = new CombatLogWatcher();
 
-	private int numberOfParsedLogs;
+	private final List<CombatLog> received = new CopyOnWriteArrayList<>();
 
-	@BeforeAll
-	public void init() throws IOException {
-		var injector = Guice.createInjector(new ParserModule());
-		injector.injectMembers(this);
-		fakeLogDir = Files.createTempDirectory("CombatLogs");
-	}
-
-	@AfterAll
-	public void cleanUp() throws IOException {
-		var logfiles = Files.walk(fakeLogDir).sorted(Comparator.reverseOrder()).toList();
-		for (var file : logfiles) {
-			Files.delete(file);
-		}
+	@AfterEach
+	void stopWatcher() {
 		watcher.stopWatching();
 	}
 
 	@Test
-	@Disabled("Disabled because it's not working in CI/CD pipeline")
-	void testDirectoryWatcher() throws InterruptedException, IOException, URISyntaxException {
-		var rng = RandomSource.L64_X256_MIX.create();
+	void skipsStartupContentsAndDeliversBatchedAppendsInOrder() throws Exception {
+		var records = fixtureRecords();
+		var logFile = directory.resolve(LOG_NAME);
+		Files.writeString(logFile, records.getFirst() + "\r\n", CHARSET);
 
-		numberOfParsedLogs = 0;
-		watcher.startWatching(log -> {
-			numberOfParsedLogs++;
-			LOGGER.debug(() -> "Log " + numberOfParsedLogs + " parsed: " + log);
-		}, fakeLogDir);
+		watcher.startWatching(received::add, directory);
+		var appendedRecords = records.subList(1, 4);
+		append(logFile, appendedRecords);
 
-		var logfile = Files.createTempFile(fakeLogDir, "combat_", "txt");
-		var lines = Files.readAllLines(Paths.get(getClass().getClassLoader().getResource("combatlogs.txt").toURI()));
-		var maxDelay = 500;
-		LOGGER.info(() -> "Attempting to parse " + lines.size() + " lines");
-		Thread.sleep(maxDelay);
+		awaitCount(appendedRecords.size());
 
-		for (var line : lines) {
-			Files.write(logfile, (line + "\r\n").getBytes(), StandardOpenOption.APPEND);
-			LOGGER.debug(() -> "Log written: " + line);
-			Thread.sleep(rng.nextLong(1, maxDelay));
-		}
-
-		Awaitility.await().timeout(Duration.ofMillis(maxDelay * lines.size()))
-				.untilAsserted(() -> assertEquals(lines.size(), numberOfParsedLogs));
-		LOGGER.info(() -> "Successfully parsed " + lines.size() + " logs");
+		assertEquals(timestamps(appendedRecords), received.stream().map(CombatLog::getTimestamp).toList());
 	}
 
+	@Test
+	void buffersIncompleteTrailingRecordUntilItsLineEndingArrives() throws Exception {
+		var record = fixtureRecords().getFirst();
+		var logFile = directory.resolve(LOG_NAME);
+		Files.createFile(logFile);
+		watcher.startWatching(received::add, directory);
+
+		var splitAt = record.length() / 2;
+		Files.writeString(logFile, record.substring(0, splitAt), CHARSET, StandardOpenOption.APPEND);
+		org.awaitility.Awaitility.await().pollDelay(Duration.ofMillis(200)).atMost(Duration.ofMillis(400))
+				.untilAsserted(() -> assertTrue(received.isEmpty()));
+
+		Files.writeString(logFile, record.substring(splitAt) + "\r\n", CHARSET, StandardOpenOption.APPEND);
+		awaitCount(1);
+
+		assertEquals(List.of(new CombatLog(record).getTimestamp()),
+				received.stream().map(CombatLog::getTimestamp).toList());
+	}
+
+	@Test
+	void ignoresStartupPartialRecordThroughItsFirstLineEnding() throws Exception {
+		var records = fixtureRecords();
+		var logFile = directory.resolve(LOG_NAME);
+		var partialLength = records.getFirst().length() / 2;
+		Files.writeString(logFile, records.getFirst().substring(0, partialLength), CHARSET);
+		watcher.startWatching(received::add, directory);
+
+		Files.writeString(logFile, records.getFirst().substring(partialLength) + "\r\n" + records.get(1) + "\r\n",
+				CHARSET, StandardOpenOption.APPEND);
+		awaitCount(1);
+
+		assertEquals(List.of(new CombatLog(records.get(1)).getTimestamp()),
+				received.stream().map(CombatLog::getTimestamp).toList());
+	}
+
+	@Test
+	void deliversOneThousandRecordsWithinFiveSeconds() throws Exception {
+		var record = fixtureRecords().getFirst();
+		var logFile = directory.resolve(LOG_NAME);
+		Files.createFile(logFile);
+		watcher.startWatching(received::add, directory);
+
+		var batch = String.join("\r\n", java.util.Collections.nCopies(1_000, record)) + "\r\n";
+		Files.writeString(logFile, batch, CHARSET, StandardOpenOption.APPEND);
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
+				.untilAsserted(() -> assertEquals(1_000, received.size()));
+	}
+
+	private void append(Path logFile, List<String> records) throws IOException {
+		Files.writeString(logFile, String.join("\r\n", records) + "\r\n", CHARSET, StandardOpenOption.APPEND);
+	}
+
+	private void awaitCount(int expected) {
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
+				.untilAsserted(() -> assertEquals(expected, received.size()));
+	}
+
+	private List<String> fixtureRecords() throws IOException {
+		try (var reader = new BufferedReader(
+				new InputStreamReader(getClass().getResourceAsStream("/combatlogs.txt"), CHARSET))) {
+			return reader.lines().toList();
+		}
+	}
+
+	private List<java.time.LocalTime> timestamps(List<String> records) throws Exception {
+		return records.stream().map(record -> new CombatLog(record).getTimestamp()).toList();
+	}
 }

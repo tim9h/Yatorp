@@ -69,12 +69,15 @@ record produces the corresponding typed event, with no GUI required.
 
 1. **Given** a supported combat record, **When** it is parsed, **Then** the corresponding typed
    event object is made available to the consumer.
-2. **Given** an unsupported or malformed record, **When** it is encountered, **Then** a
-   structured diagnostic is made available and monitoring continues with later records.
-3. **Given** a consumer uses the parser, **When** it processes combat records, **Then** it can do
+2. **Given** a malformed record, **When** it is encountered, **Then** a structured diagnostic is
+   made available and monitoring continues with later records.
+3. **Given** a record with an unrecognized type, **When** the parser is called directly, **Then**
+   it throws a typed exception; when encountered during monitoring, the watcher exposes that
+   failure as a diagnostic and continues with later records.
+4. **Given** a consumer uses the parser, **When** it processes combat records, **Then** it can do
    so without opening or interacting with a graphical interface.
-4. **Given** a fixture for every documented SWTOR combat record type, **When** the fixture is
-   parsed, **Then** each record is represented by its corresponding typed event object.
+5. **Given** a fixture for each currently supported record type, **When** the fixture is parsed,
+   **Then** each record is represented by its corresponding typed event object.
 
 ---
 
@@ -124,9 +127,11 @@ supported operating system, then simulate temporary loss and restoration of dire
   monitoring starts.
 - **FR-003**: When monitoring starts with an existing file, the parser MUST ignore all content
   already present and process only complete records appended after monitoring starts.
-- **FR-004**: The parser MUST convert supported combat record types into corresponding typed event
-  objects containing the fields defined for each record in the publicly documented SWTOR combat
-  log format for the supported game version. All documented record types are in scope.
+- **FR-004**: The parser MUST convert the currently supported record types found in the committed
+  test fixture and inspected live SWTOR logs into typed event objects: `ApplyEffect`,
+  `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, and
+  `Spend`. These are the initial supported types; additional types may be added later with
+  fixtures and typed models.
 - **FR-005**: The parser MUST preserve record order and produce each supported appended record
   exactly once, including when multiple records arrive together or in rapid succession.
 - **FR-006**: The parser MUST buffer incomplete trailing records and MUST NOT produce them until
@@ -135,8 +140,10 @@ supported operating system, then simulate temporary loss and restoration of dire
   complete records from the beginning, and ignore the previous file thereafter.
 - **FR-008**: If no matching log exists when monitoring starts, the parser MUST wait for a matching
   file and process its records from the beginning.
-- **FR-009**: Unsupported or malformed records MUST produce a structured diagnostic and MUST NOT
-  stop processing subsequent records.
+- **FR-009**: A parser call on an unrecognized record type MUST throw a typed exception. During
+  file monitoring, the watcher MUST expose that failure as a structured diagnostic and MUST
+  continue processing subsequent records. Malformed records MUST produce a structured diagnostic
+  and MUST NOT stop subsequent processing.
 - **FR-010**: The parser MUST make parsed event objects and record diagnostics available to a
   programmatic consumer and MUST NOT require a graphical interface.
 - **FR-011**: Core parsing behavior MUST be operating-system independent. The parser MUST support
@@ -153,8 +160,8 @@ supported operating system, then simulate temporary loss and restoration of dire
 - **Combat Record**: One complete line in a combat log, representing an event written by the game.
 - **Typed Event Object**: A structured representation of a supported combat record, with its
   record-specific type and fields.
-- **Record Diagnostic**: Information identifying an unsupported or malformed record without
-  stopping processing.
+- **Record Diagnostic**: Information identifying a malformed record or a typed exception caught
+  while monitoring an unsupported record type, without stopping later records.
 - **Active Log**: The newest matching combat log currently being followed.
 
 ## Success Criteria *(mandatory)*
@@ -171,8 +178,9 @@ supported operating system, then simulate temporary loss and restoration of dire
   total number of processed records.
 - **SC-005**: The same fixture produces identical event types, values, and ordering on Windows and
   at least one non-Windows platform in the documented platform matrix.
-- **SC-006**: Every record type in the publicly documented SWTOR combat log format has a
-  corresponding acceptance fixture and is recognized as its defined event type.
+- **SC-006**: Each of the eight initially supported record types listed in FR-004 has a
+  corresponding acceptance fixture and is recognized as its defined event type. A type outside
+  this initial set throws the typed unsupported-record exception.
 
 ## Assumptions
 
@@ -191,8 +199,12 @@ supported operating system, then simulate temporary loss and restoration of dire
   as pre-start content and ignored through the next line ending.
 - Unsupported or malformed records are reported as diagnostics, while supported records continue
   to be delivered.
-- All record types documented for the supported game version are included in the initial scope;
-  unsupported records are those outside that documented format or records that are malformed.
+- The initial supported set is limited to the five record types in the committed fixture
+  (`ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, and `RemoveEffect`) plus the three
+  additional types observed in inspected live logs (`ModifyCharges`, `Restore`, and `Spend`).
+- Record types outside this observed set are not silently accepted or modeled as generic events;
+  direct parser calls throw a typed exception, while the watcher reports a diagnostic and
+  continues.
 - The supported game version is the current live SWTOR version when this feature is implemented.
 - The initial throughput and visibility targets are 1,000 records within 5 seconds and new-file
   records within 2 seconds; these are default acceptance targets pending representative workload

@@ -2,60 +2,54 @@
 
 ## Purpose
 
-The library monitors one SWTOR combat log and provides parsed event objects and structured
-diagnostics to a caller. It does not create a GUI or retain a session history.
+The library monitors one SWTOR combat log and delivers parsed event objects and structured
+diagnostics to programmatic consumers. It does not create a GUI or retain event history.
 
-## Configuration
+## Configuration and lifecycle
 
-- A caller may provide a log directory explicitly.
-- Without an explicit path, the watcher resolves the current user's default Documents location and
-  appends `Star Wars - The Old Republic/CombatLogs`.
-- The path resolver does not display a file chooser or any other UI.
-- Only regular files matching `combat_YYYY-MM-DD_HH_MM_SS_microseconds.txt` are considered.
+- `CombatLogWatcher.startWatching(Consumer<CombatLog>)` uses the non-GUI default Documents
+  resolver. On Linux it honors XDG Documents configuration; on Windows it reads the user's
+  `Personal` known-folder setting and falls back to OneDrive or `USERPROFILE/Documents`; other
+  cases use `user.home/Documents`.
+- `startWatching(Consumer<CombatLog>, Path)` and `startWatchingEvents(..., Path)` allow an explicit
+  log directory.
+- Directory notifications are registered before the initial file scan. The newest regular file
+  matching `combat_YYYY-MM-DD_HH_MM_SS_microseconds.txt` is selected.
+- At startup, the selected file begins at its current byte length. If the directory or a matching
+  file is absent, the watcher waits and retries; a file created after startup is read from byte
+  zero.
+- When a newer matching file appears, the watcher switches to it and ignores the prior active file.
+  If the directory is temporarily removed and restored with the same active file, the saved byte
+  cursor is retained.
+- `stopWatching()` closes the directory watch and worker. `status()` exposes `TAILING`,
+  `WAITING_FOR_DIRECTORY`, `WAITING_FOR_FILE`, `FAILED`, or `STOPPED`.
 
-## Lifecycle
+## Parser and event delivery
 
-1. Starting the watcher registers directory notifications before scanning for files.
-2. If matching files exist, it selects the greatest embedded filename timestamp and begins at the
-   current end of that file. Existing records are not replayed.
-3. If the directory is absent or temporarily inaccessible, the watcher reports the condition and
-   retries discovery. If the directory exists but no matching file does, it waits for one. The
-   first matching file created after startup is read from byte zero.
-4. When a newer matching file appears, the watcher switches to it and ignores the prior active
-   file from then on.
-5. Stop closes the directory watch and worker cleanly. Repeated stop calls are harmless; starting
-   an already running instance is rejected explicitly, not silently duplicated.
+- `CombatLogParser.parse(String, LocalDateTime, LocalTime)` returns a typed `CombatLog`, which
+  implements `CombatLogEvent`. Its `timestamp()` uses the file date and advances across midnight.
+- `startWatchingEvents(Consumer<CombatLogEvent>, Consumer<ParserDiagnostic>, Path)` exposes typed
+  events and diagnostics. The compatible `startWatching(Consumer<CombatLog>, Path)` overload is
+  also retained.
+- Events and diagnostics are delivered serially by one worker. Callbacks should return promptly;
+  no unbounded event queue is maintained.
+- A complete supported line produces one event. Incomplete lines wait for LF or CRLF; decoding is
+  explicitly Windows-1252. Partial-line memory is capped at 64 KiB.
+- The supported record families are `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`,
+  `RemoveEffect`, `ModifyCharges`, `Restore`, and `Spend`. Unknown types throw
+  `UnsupportedCombatLogTypeException` from direct parsing; the watcher reports an
+  `UNSUPPORTED_RECORD_TYPE` diagnostic and continues. Malformed lines produce a
+  `MALFORMED_RECORD` diagnostic and do not stop later records.
+- Numeric angle-bracket suffixes are `threat`; `v...` suffixes are `versionTag`; other suffix data
+  remains available through `rawSuffix`.
 
-## Event Delivery
+## Diagnostics and failures
 
-- A complete supported line produces exactly one typed `CombatLog` event.
-- Events are delivered in source order through a single serialized consumer callback. No
-  unbounded callback queue is permitted; consumers should return promptly.
-- Incomplete final lines are withheld until their newline arrives. LF and CRLF are accepted.
-- Common fields include timestamp, source, target, ability, record family, and event-specific
-  payload. The date comes from the filename; a time-of-day rollover advances the date.
-- Numeric suffixes are interpreted as threat; `v...` suffixes are version metadata. Unrecognized
-  suffix data remains available without being mislabeled.
-- Keep the existing watcher consumer entry point and explicit-path overload where compatible with
-  the typed event contract. Any unavoidable source-incompatible constructor change must be called
-  out in release notes.
-
-## Diagnostics and Failures
-
-- Unsupported and malformed records produce a structured diagnostic and do not stop later records.
-- Temporary file/directory access failures produce diagnostics and are retried where possible.
-- Invalid path configuration is surfaced to the caller. A valid but temporarily absent or
-  inaccessible directory produces a diagnostic and is retried rather than being treated as an
-  active watch.
-- Event/diagnostic callback failures are logged through Log4j2 and transition the watcher to an
-  explicit failed/stopped state; they are not silently swallowed.
-- Operational logs must not include complete raw combat lines by default.
-
-## Concurrency and Resources
-
-- One watcher instance has one ordered delivery worker.
-- File reads are incremental from a saved byte offset and use explicit Windows-1252 decoding.
-- Partial-line memory is capped at 64 KiB. Oversized lines produce a diagnostic and are skipped to
-  the next delimiter.
-- Directory notifications are advisory; periodic reconciliation and `OVERFLOW` rescans ensure
-  missed events do not permanently stall parsing.
+- `ParserDiagnostic` includes a kind, optional path, optional byte offset, and concise message.
+  Kinds include malformed/unsupported records, oversized lines, unavailable files/directories,
+  and I/O errors.
+- Temporary directory and file access errors are reported and retried. Operational logs do not
+  include complete raw combat lines by default.
+- A runtime exception from either callback is logged through Log4j2 and stops the watcher with
+  status `FAILED`; use `stopWatching()` before starting that instance again.
+- Invalid path arguments and failure to create the JDK `WatchService` are surfaced to the caller.

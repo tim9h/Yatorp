@@ -31,7 +31,7 @@
 
 ## Notes
 
-- FR-004 is resolved: the initial scope includes all record types documented for the supported
-  SWTOR game version.
+- FR-004 is resolved: the initial scope is the five record types in the committed fixture plus the
+  three additional types observed in live logs; unrecognized record types throw a typed exception.
 - The throughput and visibility values in SC-002 and SC-003 are stated as initial acceptance
   targets and may be refined when representative workload data is available.
