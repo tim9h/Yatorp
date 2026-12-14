@@ -38,10 +38,21 @@ standard, non-preview Java features. Preview or incubator features require expli
 documented justification. Dependencies and build tools MUST be kept on current stable versions
 compatible with the project target, with new dependencies justified by their value and cost.
 
+### VI. Platform Independence
+Core parsing and domain behavior MUST be operating-system independent and MUST NOT rely on
+Windows-only APIs, shell commands, path syntax, line endings, or filesystem case behavior. Use
+Java's platform-neutral APIs for paths, files, and process boundaries. Any necessary
+platform-specific integration MUST be isolated behind a narrow interface and MUST NOT make core
+functionality unavailable on another supported platform. The project maintains a documented
+platform matrix that includes Windows and at least one non-Windows operating system.
+
 ## Technology and Resource Constraints
 
 - Java 27 is the project source and runtime target; builds and automated checks MUST use a JDK
   capable of compiling and testing that target.
+- Core build and test checks MUST run on every operating system in the documented platform matrix.
+  Cross-platform behavior MUST be verified without assuming a particular path separator, newline
+  convention, default shell, or filesystem case-sensitivity.
 - Performance-sensitive work MUST use representative inputs and record its baseline and outcome.
   Measurements MUST include peak memory when memory use is relevant; benchmark results MUST be
   interpreted alongside correctness and maintainability.
@@ -53,9 +64,10 @@ compatible with the project target, with new dependencies justified by their val
 ## Development Workflow and Quality Gates
 
 - Before implementation, identify affected contracts, edge cases, and any relevant performance or
-  memory budgets.
+  memory budgets, as well as any platform-specific behavior.
 - Before completion, run the focused tests and project build checks relevant to the change; run
-  broader checks when shared contracts or cross-component behavior are affected.
+  broader checks when shared contracts or cross-component behavior are affected. Cross-platform
+  changes MUST be validated across the documented platform matrix.
 - Review changes for correctness, test quality, readability, dependency impact, performance, and
   memory behavior. Record any approved exception to this constitution and its rationale in the
   change review.
@@ -75,4 +87,4 @@ PATCH for clarifications and non-semantic wording changes. Every implementation 
 compliance with these principles and the quality gates. Conflicts or exceptions MUST be called out
 and resolved before merge.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): Original adoption date unknown | **Last Amended**: 2026-12-14
+**Version**: 1.1.0 | **Ratified**: TODO(RATIFICATION_DATE): Original adoption date unknown | **Last Amended**: 2026-12-14
