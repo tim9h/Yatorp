@@ -69,30 +69,34 @@ available even if a future version introduces an unfamiliar payload.
 
 Represents a player, NPC, companion, empty actor, or source alias.
 
-- Preserve entity and companion identifiers as decimal strings.
-- Keep player/NPC kind, display name, optional companion, optional position/orientation, and
-  current/maximum health/resource values when present.
+- `entityId` and `companionId`: preserve identifiers as decimal strings.
+- `kind` and `displayName`: preserve player/NPC classification and Unicode display text.
+- `companion`, `position`, `orientation`, `currentHealth`, `maximumHealth`, `currentResource`,
+  and `maximumResource`: optional values when present in the record.
 - Empty brackets represent no actor; `=` represents the source actor and is resolved without
   creating a duplicate identity.
-- Names are Unicode text; parsing identifiers must not depend on the display name's locale.
+- Parsing identifiers must not depend on the display name's locale.
 
 ### Ability
 
 Represents an optional action/ability descriptor.
 
-- Fields: display name, optional secondary name, identifier, and original structured text.
+- `displayName`, optional `secondaryName`, optional `identifier`, and `originalStructuredText`.
 - Empty and identifier-only abilities are valid.
 
 ### Event Payload Variants
 
-- **EffectChange**: action family and identifier, effect name and identifier; includes
-  `ApplyEffect`, `RemoveEffect`, and `ModifyCharges`.
-- **StateEvent**: event name and identifier plus optional state value; includes generic `Event`
-  records such as target changes.
-- **AreaEntered**: area name/identifier and optional difficulty name/identifier.
-- **DisciplineChanged**: combat-style and discipline names/identifiers.
-- **ResourceEvent**: resource action/name/value; includes `Restore` and `Spend`.
-- **UnknownEvent**: unrecognized family/payload preserved as structured fields, with a diagnostic.
+- **EffectChange**: `actionFamily`, `actionIdentifier`, `effectName`, and `effectIdentifier`;
+  includes `ApplyEffect`, `RemoveEffect`, and `ModifyCharges`.
+- **StateEvent**: `eventName`, `eventIdentifier`, and optional `stateValue`; includes generic
+  `Event` records such as target changes.
+- **AreaEntered**: `areaName`, `areaIdentifier`, optional `difficultyName`, and optional
+  `difficultyIdentifier`.
+- **DisciplineChanged**: `combatStyleName`, `combatStyleIdentifier`, `disciplineName`, and
+  `disciplineIdentifier`.
+- **ResourceEvent**: `action`, `resourceName`, and `value`; includes `Restore` and `Spend`.
+- **UnknownEvent**: `familyName`, optional `familyIdentifier`, and structured `rawFields` for an
+  unrecognized family or payload, with a diagnostic.
 
 The variants are driven by observed records and the documented supported game format; they are
 not an exhaustive hard-coded list of numeric IDs.
