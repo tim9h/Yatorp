@@ -1,50 +1,78 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# YATORP Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Code Quality and Correctness
+Production code MUST have clear responsibilities, explicit contracts, and deliberate error handling.
+Validate untrusted or externally sourced data at system boundaries. Do not suppress errors or use
+success-shaped fallbacks that hide invalid state. Changes MUST pass the project's configured build,
+formatting, lint, and static-analysis checks.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Tests as Required Evidence
+Behavior changes MUST be accompanied by focused automated tests that verify externally observable
+behavior, important edge cases, and regressions. Use unit tests for isolated logic and integration
+tests where correctness depends on component boundaries, I/O, or framework behavior. Tests MUST be
+repeatable and MUST pass before a change is considered complete; a defect fix MUST include a
+regression test unless the behavior cannot reasonably be tested, in which case the reason MUST be
+recorded with the change.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Maintainability and Simplicity
+Prefer cohesive, readable designs and the simplest implementation that meets requirements. Avoid
+duplicated logic, unnecessary abstractions, and dependencies without a clear benefit. Public
+contracts and non-obvious decisions MUST be documented. Refactoring MUST preserve behavior unless
+an intentional behavior change is specified and tested.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Performance and Memory Efficiency
+Performance and low memory use are core quality requirements. Implementations MUST avoid
+unnecessary copying, allocation, and retention of data; processing of large inputs MUST use bounded
+memory where practical. Changes with material performance or memory impact MUST be measured against
+representative workloads, with relevant throughput or latency and peak-memory results recorded.
+Feature specifications MUST define resource budgets when those behaviors are material, and changes
+MUST meet those budgets or document and obtain approval for an exception.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Modern Java and Stable Technology
+YATORP MUST target Java 27 and use modern Java language and library features when they improve
+correctness, clarity, or efficiency. Use `var` for local variables when the initializer makes the
+type clear; use an explicit type when it improves comprehension. Production code MUST prefer
+standard, non-preview Java features. Preview or incubator features require explicit approval and a
+documented justification. Dependencies and build tools MUST be kept on current stable versions
+compatible with the project target, with new dependencies justified by their value and cost.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Technology and Resource Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Java 27 is the project source and runtime target; builds and automated checks MUST use a JDK
+  capable of compiling and testing that target.
+- Performance-sensitive work MUST use representative inputs and record its baseline and outcome.
+  Measurements MUST include peak memory when memory use is relevant; benchmark results MUST be
+  interpreted alongside correctness and maintainability.
+- Resource budgets and input-size assumptions MUST be stated in feature specifications when they
+  materially affect performance, memory use, or scalability.
+- New dependencies, framework upgrades, and language features MUST remain compatible with the
+  target and MUST not introduce disproportionate runtime, memory, or maintenance costs.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow and Quality Gates
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Before implementation, identify affected contracts, edge cases, and any relevant performance or
+  memory budgets.
+- Before completion, run the focused tests and project build checks relevant to the change; run
+  broader checks when shared contracts or cross-component behavior are affected.
+- Review changes for correctness, test quality, readability, dependency impact, performance, and
+  memory behavior. Record any approved exception to this constitution and its rationale in the
+  change review.
+- Update directly affected documentation when behavior, public contracts, or operational
+  constraints change.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution governs project design and implementation decisions. Amendments MUST be proposed
+with their rationale and impact, reviewed alongside affected project guidance, and recorded in
+version control. Any exception MUST be explicit, scoped, justified, and approved in the change
+review; it MUST NOT silently weaken a principle.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Versioning follows semantic versioning: MAJOR for backward-incompatible governance changes or
+principle removals/redefinitions; MINOR for new principles or materially expanded requirements;
+PATCH for clarifications and non-semantic wording changes. Every implementation review MUST check
+compliance with these principles and the quality gates. Conflicts or exceptions MUST be called out
+and resolved before merge.
+
+**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): Original adoption date unknown | **Last Amended**: 2026-12-14
