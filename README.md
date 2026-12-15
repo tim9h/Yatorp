@@ -28,15 +28,16 @@ the default SWTOR `Documents/Star Wars - The Old Republic/CombatLogs` directory 
 import dev.tim9h.swtor.parser.CombatLogWatcher;
 
 var watcher = new CombatLogWatcher();
-var eventConsumer = event ->
-        System.out.println(event.timestamp() + " " + event.recordFamily());
-var diagnosticConsumer = diagnostic ->
-        System.err.println(diagnostic.message());
-
-watcher.startWatchingEvents(eventConsumer, diagnosticConsumer);
+watcher.startWatchingEvents(
+        event -> System.out.println(event.timestamp() + " " + event.recordFamily()),
+        diagnostic -> System.err.println(diagnostic.message()));
 
 Runtime.getRuntime().addShutdownHook(new Thread(watcher::stopWatching));
 ```
+
+The watcher runs on a virtual thread, so the application must keep a non-daemon thread alive for
+as long as it wants to monitor logs. The test-source `SWToRParserDemo` does this until interrupted;
+run it from your IDE and press Ctrl+C or stop the run configuration to end it.
 
 On Windows, the default follows the user's Documents known-folder location, including redirected
 Documents folders. On Linux, it follows XDG Documents configuration. To override the default—for
@@ -47,13 +48,12 @@ import dev.tim9h.swtor.parser.CombatLogWatcher;
 import java.nio.file.Path;
 
 var watcher = new CombatLogWatcher();
-var eventConsumer = event ->
-        System.out.println(event.timestamp() + " " + event.recordFamily());
-var diagnosticConsumer = diagnostic ->
-        System.err.println(diagnostic.message());
 var wineLogDirectory = Path.of("/path/to/wine-prefix/drive_c/users/player/Documents",
         "Star Wars - The Old Republic", "CombatLogs");
-watcher.startWatchingEvents(eventConsumer, diagnosticConsumer, wineLogDirectory);
+watcher.startWatchingEvents(
+        event -> System.out.println(event.timestamp() + " " + event.recordFamily()),
+        diagnostic -> System.err.println(diagnostic.message()),
+        wineLogDirectory);
 ```
 
 Callbacks run serially on the watcher worker, so keep them brief and avoid blocking operations.

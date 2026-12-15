@@ -51,6 +51,27 @@ class CombatLogPlatformTest {
 	}
 
 	@Test
+	void demoKeepsRunningUntilInterrupted() throws Exception {
+		var demo = new SWToRParserDemo();
+		var thread = Thread.ofPlatform().start(() -> {
+			try {
+				demo.parse(directory);
+			} catch (InterruptedException _) {
+				Thread.currentThread().interrupt();
+			}
+		});
+		try {
+			Awaitility.await().atMost(Duration.ofSeconds(5))
+					.until(() -> thread.getState() == Thread.State.TIMED_WAITING);
+			assertTrue(thread.isAlive());
+		} finally {
+			thread.interrupt();
+			thread.join(Duration.ofSeconds(5));
+		}
+		assertTrue(!thread.isAlive());
+	}
+
+	@Test
 	void waitsForMissingDirectoryAndBeginsReadingWhenItAppears() throws Exception {
 		var logDirectory = directory.resolve("not-yet-created");
 		watcher.startWatchingEvents(events::add, diagnostics::add, logDirectory);
