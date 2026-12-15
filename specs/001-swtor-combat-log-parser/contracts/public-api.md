@@ -45,6 +45,8 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
   remains available through `rawSuffix`. Parenthesized suffix data may contain nested parentheses.
   `Restore` and `Spend` resource amounts can appear inside their record section or in the
   parenthesized suffix; in either case they populate `ResourceEvent.value`.
+- Effect-change records may contain an identifier with no effect name. In that case,
+  `EffectChange.effectName` is an empty string and `effectIdentifier` retains the identifier.
 
 ## Diagnostics and failures
 

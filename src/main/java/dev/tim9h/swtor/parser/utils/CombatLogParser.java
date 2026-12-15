@@ -30,7 +30,7 @@ public final class CombatLogParser {
 	private static final Pattern RECORD = Pattern
 			.compile("^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
 	private static final Pattern EFFECT_CHANGE = Pattern
-			.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
+			.compile("^(?<name>.*?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
 	private static final Pattern STATE_EVENT = Pattern.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: (?<state>.+))?$");
 	private static final Pattern AREA_ENTERED = Pattern
 			.compile("^(?<area>.+?) \\{(?<areaId>\\d+)}(?: (?<difficulty>.+?) \\{(?<difficultyId>\\d+)})?$");

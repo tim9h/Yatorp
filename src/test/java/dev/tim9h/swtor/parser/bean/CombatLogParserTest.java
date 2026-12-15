@@ -172,6 +172,22 @@ class CombatLogParserTest {
 	}
 
 	@Test
+	void parsesEffectChangeWithIdentifierButNoName() {
+		var line = "[19:37:51.802] [] [=] [ {222}] [RemoveEffect {111}:  {222}]";
+		var event = new CombatLogParser().parse(line);
+		var payload = assertInstanceOf(EffectChange.class, event.payload());
+
+		assertEquals(RecordFamily.REMOVE_EFFECT, payload.actionFamily());
+		assertEquals("", payload.effectName());
+		assertEquals("222", payload.effectIdentifier());
+		assertNull(event.ability().displayName());
+		assertEquals("222", event.ability().identifier());
+		assertEquals("222", event.getEffect().getEffectId());
+		assertThrows(CombatlogParserException.class,
+				() -> new CombatLogParser().parse(line.replace(":  {222}", ": ")));
+	}
+
+	@Test
 	void rejectsMalformedResourceValuesAndUnbalancedSuffixes() {
 		var parser = new CombatLogParser();
 		var resource = "[19:18:22.004] [] [] [] [Restore {111}: Force {222}]";
