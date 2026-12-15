@@ -131,8 +131,7 @@ supported operating system, then simulate temporary loss and restoration of dire
 - **FR-004**: The parser MUST convert the currently supported record types found in the committed
   test fixture and inspected live SWTOR logs into typed event objects: `ApplyEffect`,
   `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, and
-  `Spend`. These are the initial supported types; additional types may be added later with
-  fixtures and typed models.
+  `Spend`, and `Average durability`. Additional types may be added with fixtures and typed models.
 - **FR-005**: The parser MUST preserve record order and produce each supported appended record
   exactly once, including when multiple records arrive together or in rapid succession.
 - **FR-006**: The parser MUST buffer incomplete trailing records and MUST NOT produce them until
@@ -180,7 +179,7 @@ supported operating system, then simulate temporary loss and restoration of dire
   total number of processed records.
 - **SC-005**: The same fixture produces identical event types, values, and ordering on Windows and
   at least one non-Windows platform in the documented platform matrix.
-- **SC-006**: Each of the eight initially supported record types listed in FR-004 has a
+- **SC-006**: Each supported record type listed in FR-004 has a
   corresponding acceptance fixture and is recognized as its defined event type. A type outside
   this initial set throws the typed unsupported-record exception.
 

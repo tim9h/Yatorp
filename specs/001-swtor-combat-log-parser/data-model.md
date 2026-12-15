@@ -54,16 +54,16 @@ One completed record from the five-section SWTOR combat-log line format.
 | `source` | `Actor?` | May be absent for metadata events. |
 | `target` | `Actor?` | May be empty or use `=` to refer to the source. |
 | `ability` | `Ability?` | Preserve both display text and its identifier when present. |
-| `recordFamily` | Enum | One of `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, or `Spend`. |
-| `recordFamilyId` | Decimal identifier string | Preserve as text to avoid overflow or loss of large identifiers. |
+| `recordFamily` | Enum | One of `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, or `Average durability`. |
+| `recordFamilyId` | Decimal identifier string? | Preserve as text to avoid overflow; absent for `Average durability`. |
 | `payload` | Typed event-family value | Holds event-specific effect, state, resource, area, or discipline data. |
 | `rawSuffix` | Optional string | Preserve any unclassified trailing metadata without treating it as a version. |
 | `threat` | Optional decimal | Parsed from a numeric angle-bracket suffix when present. |
 | `versionTag` | Optional string | Parsed from a `v...` suffix when present. |
 
 Use an immutable common event contract with typed variants for effect changes, state/metadata,
-area, discipline, and resource events. The initial supported families are exactly those listed
-above. Do not construct a generic event for an unrecognized type.
+area, discipline, resource, and durability events. Do not construct a generic event for an
+unrecognized type.
 
 ### Actor
 
@@ -99,6 +99,7 @@ Represents an optional action/ability descriptor.
   `disciplineIdentifier`.
 - **ResourceEvent**: `action`, `resourceName`, `resourceIdentifier`, and numeric `value`; includes
   `Restore` and `Spend`.
+- **AverageDurability**: decimal `value`, read from the parenthesized suffix.
 
 The initial variants are driven by observed record types in the committed fixture and inspected
 live logs. An unrecognized record family or type within a family throws

@@ -37,7 +37,7 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
 - A complete supported line produces one event. Incomplete lines wait for LF or CRLF; decoding is
   explicitly Windows-1252. Partial-line memory is capped at 64 KiB.
 - The supported record families are `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`,
-  `RemoveEffect`, `ModifyCharges`, `Restore`, and `Spend`. Unknown types throw
+  `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, and `Average durability`. Unknown types throw
   `UnsupportedCombatLogTypeException` from direct parsing; the watcher reports an
   `UNSUPPORTED_RECORD_TYPE` diagnostic and continues. Malformed lines produce a
   `MALFORMED_RECORD` diagnostic and do not stop later records.
@@ -47,6 +47,8 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
   parenthesized suffix; in either case they populate `ResourceEvent.value`.
 - Effect-change records may contain an identifier with no effect name. In that case,
   `EffectChange.effectName` is an empty string and `effectIdentifier` retains the identifier.
+- `Average durability` has no record-family identifier (`recordFamilyId()` is `null`). Its
+  parenthesized decimal is available as `AverageDurability.value` and is preserved in `rawSuffix`.
 
 ## Diagnostics and failures
 

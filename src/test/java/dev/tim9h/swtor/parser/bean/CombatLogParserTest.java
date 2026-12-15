@@ -188,6 +188,30 @@ class CombatLogParserTest {
 	}
 
 	@Test
+	void parsesAverageDurabilityWithoutRecordIdentifier() {
+		var line = "[19:54:05.341] [@FixturePlayer#111111111111111|(1.00,2.00,3.00,4.00)|(1/100)] [] [] "
+				+ "[Average durability] (0.997777700424)";
+		var event = new CombatLogParser().parse(line, FILE_TIMESTAMP, null);
+		var payload = assertInstanceOf(AverageDurability.class, event.payload());
+
+		assertEquals(RecordFamily.AVERAGE_DURABILITY, event.recordFamily());
+		assertNull(event.recordFamilyId());
+		assertEquals(new BigDecimal("0.997777700424"), payload.value());
+		assertEquals("(0.997777700424)", event.rawSuffix());
+		assertEquals("Average durability", event.getEffect().getEvent());
+		assertNull(event.getEffect().getEventId());
+	}
+
+	@Test
+	void rejectsMalformedAverageDurabilityValues() {
+		var parser = new CombatLogParser();
+		var line = "[19:54:05.341] [] [] [] [Average durability]";
+		assertThrows(CombatlogParserException.class, () -> parser.parse(line));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(line + " (invalid)"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(line + " (0.5"));
+	}
+
+	@Test
 	void rejectsMalformedResourceValuesAndUnbalancedSuffixes() {
 		var parser = new CombatLogParser();
 		var resource = "[19:18:22.004] [] [] [] [Restore {111}: Force {222}]";

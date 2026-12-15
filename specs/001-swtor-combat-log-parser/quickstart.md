@@ -30,7 +30,7 @@ The automated tests use sanitized fixtures and temporary directories to cover:
 1. Startup offsets, ordered batched appends, a split line, and 1,000 records within 5 seconds.
 2. Newest-file selection, no-file startup, draining complete old-file records before rotation, and
    ignoring later old-file appends.
-3. All eight supported record families, actor aliasing, typed payload values (including resource
+3. All supported record families, actor aliasing, typed payload values (including resource
    amounts outside the record section), nested suffix handling, midnight rollover, malformed
    records, and unknown-type exceptions.
 4. Watcher diagnostics for unsupported/malformed input and continued processing of later records.

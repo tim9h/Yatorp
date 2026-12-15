@@ -5,11 +5,13 @@ import java.util.Optional;
 
 public enum RecordFamily {
 	APPLY_EFFECT("ApplyEffect"), AREA_ENTERED("AreaEntered"), DISCIPLINE_CHANGED("DisciplineChanged"), EVENT("Event"),
-	REMOVE_EFFECT("RemoveEffect"), MODIFY_CHARGES("ModifyCharges"), RESTORE("Restore"), SPEND("Spend");
+	REMOVE_EFFECT("RemoveEffect"), MODIFY_CHARGES("ModifyCharges"), RESTORE("Restore"), SPEND("Spend"),
+	AVERAGE_DURABILITY("Average durability");
 
 	private static final Map<String, RecordFamily> BY_LOG_NAME = Map.of("ApplyEffect", APPLY_EFFECT, "AreaEntered",
 			AREA_ENTERED, "DisciplineChanged", DISCIPLINE_CHANGED, "Event", EVENT, "RemoveEffect", REMOVE_EFFECT,
-			"ModifyCharges", MODIFY_CHARGES, "Restore", RESTORE, "Spend", SPEND);
+			"ModifyCharges", MODIFY_CHARGES, "Restore", RESTORE, "Spend", SPEND,
+			"Average durability", AVERAGE_DURABILITY);
 
 	private final String logName;
 

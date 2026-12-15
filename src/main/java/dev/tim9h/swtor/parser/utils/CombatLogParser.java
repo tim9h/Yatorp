@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import dev.tim9h.swtor.parser.bean.Ability;
 import dev.tim9h.swtor.parser.bean.Actor;
 import dev.tim9h.swtor.parser.bean.AreaEntered;
+import dev.tim9h.swtor.parser.bean.AverageDurability;
 import dev.tim9h.swtor.parser.bean.CombatEventPayload;
 import dev.tim9h.swtor.parser.bean.CombatLog;
 import dev.tim9h.swtor.parser.bean.DisciplineChanged;
@@ -73,18 +74,29 @@ public final class CombatLogParser {
 			var target = targetEntity.isEquals() ? source : Actor.fromEntity(targetEntity);
 			var ability = new Ability(lineMatcher.group("ability"));
 
-			var recordMatcher = RECORD.matcher(lineMatcher.group("record"));
-			if (!recordMatcher.matches()) {
-				throw malformed("Invalid combat log record section");
+			var record = lineMatcher.group("record");
+			var recordMatcher = RECORD.matcher(record);
+			RecordFamily family;
+			String recordFamilyId;
+			String recordPayload;
+			if (record.equals(RecordFamily.AVERAGE_DURABILITY.logName())) {
+				family = RecordFamily.AVERAGE_DURABILITY;
+				recordFamilyId = null;
+				recordPayload = null;
+			} else {
+				if (!recordMatcher.matches()) {
+					throw malformed("Invalid combat log record section");
+				}
+				var recordName = recordMatcher.group("type");
+				family = RecordFamily.forLogName(recordName).orElseThrow(
+						() -> new UnsupportedCombatLogTypeException(recordName, recordMatcher.group("typeId")));
+				recordFamilyId = recordMatcher.group("typeId");
+				recordPayload = recordMatcher.group("payload");
 			}
-			var recordName = recordMatcher.group("type");
-			var family = RecordFamily.forLogName(recordName).orElseThrow(
-					() -> new UnsupportedCombatLogTypeException(recordName, recordMatcher.group("typeId")));
 			var suffix = parseSuffix(lineMatcher.group("suffix"));
 			var miscellaneous = suffix.miscellaneous();
-			var payload = parsePayload(family, recordMatcher.group("typeId"), recordMatcher.group("payload"),
-					miscellaneous);
-			var effect = new Effect(lineMatcher.group("record"));
+			var payload = parsePayload(family, recordFamilyId, recordPayload, miscellaneous);
+			var effect = new Effect(record);
 
 			var tag = suffix.tag();
 			BigDecimal threat = null;
@@ -101,7 +113,7 @@ public final class CombatLogParser {
 			}
 
 			return new ParsedRecord(time, timestamp, sourceEntity, targetEntity, source, target, ability, effect,
-					family, recordMatcher.group("typeId"), payload, miscellaneous, rawSuffix, threat, versionTag);
+					family, recordFamilyId, payload, miscellaneous, rawSuffix, threat, versionTag);
 		} catch (CombatlogParserException exception) {
 			throw exception;
 		} catch (DateTimeException | IllegalArgumentException _) {
@@ -111,7 +123,7 @@ public final class CombatLogParser {
 
 	private static CombatEventPayload parsePayload(RecordFamily family, String recordFamilyId, String payload,
 			String miscellaneous) {
-		if (payload == null) {
+		if (payload == null && family != RecordFamily.AVERAGE_DURABILITY) {
 			throw malformed("Combat log record is missing its payload");
 		}
 		Matcher matcher;
@@ -162,6 +174,12 @@ public final class CombatLogParser {
 			}
 			return new ResourceEvent(family, matcher.group("resource"), matcher.group("resourceId"),
 					new BigDecimal(value));
+		}
+		case AVERAGE_DURABILITY -> {
+			if (miscellaneous == null || !NUMERIC_TAG.matcher(miscellaneous).matches()) {
+				throw malformed("Invalid average durability value");
+			}
+			return new AverageDurability(new BigDecimal(miscellaneous));
 		}
 		}
 		throw new IllegalStateException("Unhandled record family: " + family);

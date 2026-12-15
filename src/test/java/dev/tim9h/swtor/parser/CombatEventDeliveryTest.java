@@ -80,6 +80,18 @@ class CombatEventDeliveryTest {
 	}
 
 	@Test
+	void deliversAverageDurabilityWithoutDiagnostic() throws Exception {
+		var logFile = createEmptyLog();
+		watcher.startWatchingEvents(received::add, diagnostics::add, directory);
+		Files.writeString(logFile, "[19:54:05.341] [] [] [] [Average durability] (0.997777700424)\r\n",
+				CHARSET, StandardOpenOption.APPEND);
+
+		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(1, received.size()));
+		assertEquals(RecordFamily.AVERAGE_DURABILITY, received.getFirst().recordFamily());
+		assertEquals(List.of(), diagnostics);
+	}
+
+	@Test
 	void logsConsumerFailuresAndMarksWatcherFailed() throws Exception {
 		var logFile = createEmptyLog();
 		var shouldFailOnce = new AtomicBoolean(true);

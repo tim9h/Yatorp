@@ -39,6 +39,8 @@ public class Effect {
 	public Effect(String effect) {
 		if (StringUtils.isBlank(effect)) {
 			empty = true;
+		} else if (RecordFamily.AVERAGE_DURABILITY.logName().equals(effect)) {
+			event = effect;
 		} else {
 			var matcher = PATTERN.matcher(effect);
 			if (matcher.find()) {
