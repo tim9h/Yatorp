@@ -65,7 +65,8 @@ class CombatLogParserTest {
 		var families = events.stream().map(CombatLog::recordFamily).collect(Collectors.toSet());
 
 		assertEquals(EnumSet.allOf(RecordFamily.class), families);
-		assertTrue(events.stream().allMatch(event -> event.timestamp().toLocalDate().equals(FILE_TIMESTAMP.toLocalDate())));
+		assertTrue(events.stream()
+				.allMatch(event -> event.timestamp().toLocalDate().equals(FILE_TIMESTAMP.toLocalDate())));
 
 		var area = events.stream().filter(event -> event.recordFamily() == RecordFamily.AREA_ENTERED).findFirst()
 				.orElseThrow();
@@ -73,8 +74,8 @@ class CombatLogParserTest {
 		assertEquals("Imperial Fleet", areaPayload.areaName());
 		assertEquals("137438989504", areaPayload.areaIdentifier());
 
-		var discipline = events.stream()
-				.filter(event -> event.recordFamily() == RecordFamily.DISCIPLINE_CHANGED).findFirst().orElseThrow();
+		var discipline = events.stream().filter(event -> event.recordFamily() == RecordFamily.DISCIPLINE_CHANGED)
+				.findFirst().orElseThrow();
 		var disciplinePayload = assertInstanceOf(DisciplineChanged.class, discipline.payload());
 		assertEquals("Juggernaut", disciplinePayload.combatStyleName());
 		assertEquals("Immortal", disciplinePayload.disciplineName());
@@ -84,37 +85,28 @@ class CombatLogParserTest {
 		var statePayload = assertInstanceOf(StateEvent.class, state.payload());
 		assertEquals("TargetCleared", statePayload.eventName());
 
-		var applyEffect = events.stream().filter(event -> event.recordFamily() == RecordFamily.APPLY_EFFECT)
-				.findFirst().orElseThrow();
+		var applyEffect = events.stream().filter(event -> event.recordFamily() == RecordFamily.APPLY_EFFECT).findFirst()
+				.orElseThrow();
 		assertEquals("Advanced Kyrprax Versatile Stim",
 				assertInstanceOf(EffectChange.class, applyEffect.payload()).effectName());
 
 		var removeEffect = events.stream().filter(event -> event.recordFamily() == RecordFamily.REMOVE_EFFECT)
 				.findFirst().orElseThrow();
-		assertEquals("Safe Login Immunity",
-				assertInstanceOf(EffectChange.class, removeEffect.payload()).effectName());
+		assertEquals("Safe Login Immunity", assertInstanceOf(EffectChange.class, removeEffect.payload()).effectName());
 
-		var modifyCharges = events.stream()
-				.filter(event -> event.recordFamily() == RecordFamily.MODIFY_CHARGES)
-				.map(CombatLog::payload)
-				.map(EffectChange.class::cast)
-				.findFirst()
-				.orElseThrow();
+		var modifyCharges = events.stream().filter(event -> event.recordFamily() == RecordFamily.MODIFY_CHARGES)
+				.map(CombatLog::payload).map(EffectChange.class::cast).findFirst().orElseThrow();
 		assertEquals(4, modifyCharges.charges());
 		assertEquals("444444444444444", modifyCharges.chargesIdentifier());
 		assertEquals("333333333333333", modifyCharges.actionIdentifier());
 
-		var restore = events.stream()
-				.filter(event -> event.recordFamily() == RecordFamily.RESTORE)
-				.map(CombatLog::payload)
-				.map(ResourceEvent.class::cast)
-				.findFirst()
-				.orElseThrow();
+		var restore = events.stream().filter(event -> event.recordFamily() == RecordFamily.RESTORE)
+				.map(CombatLog::payload).map(ResourceEvent.class::cast).findFirst().orElseThrow();
 		assertEquals("Force", restore.resourceName());
 		assertEquals(new BigDecimal("2.0"), restore.value());
 
-		var spend = events.stream().filter(event -> event.recordFamily() == RecordFamily.SPEND)
-				.map(CombatLog::payload).map(ResourceEvent.class::cast).findFirst().orElseThrow();
+		var spend = events.stream().filter(event -> event.recordFamily() == RecordFamily.SPEND).map(CombatLog::payload)
+				.map(ResourceEvent.class::cast).findFirst().orElseThrow();
 		assertEquals(new BigDecimal("20.0"), spend.value());
 	}
 
@@ -134,8 +126,8 @@ class CombatLogParserTest {
 		var parser = new CombatLogParser();
 		var line = fixtureRecords().get(2);
 		var withThreat = parser.parse(line + " <12.75>", FILE_TIMESTAMP, null);
-		var afterMidnight = parser.parse(line.replace("[23:02:25.479]", "[00:01:00.000]"),
-				FILE_TIMESTAMP, LocalTime.of(23, 59));
+		var afterMidnight = parser.parse(line.replace("[23:02:25.479]", "[00:01:00.000]"), FILE_TIMESTAMP,
+				LocalTime.of(23, 59));
 
 		assertEquals(new BigDecimal("12.75"), withThreat.threat());
 		assertNull(withThreat.versionTag());

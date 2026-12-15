@@ -54,20 +54,20 @@ class CombatLogWatcherTest {
 
 	@Test
 	void buffersIncompleteTrailingRecordUntilItsLineEndingArrives() throws Exception {
-		var record = fixtureRecords().getFirst();
+		var rec = fixtureRecords().getFirst();
 		var logFile = directory.resolve(LOG_NAME);
 		Files.createFile(logFile);
 		watcher.startWatching(received::add, directory);
 
-		var splitAt = record.length() / 2;
-		Files.writeString(logFile, record.substring(0, splitAt), CHARSET, StandardOpenOption.APPEND);
+		var splitAt = rec.length() / 2;
+		Files.writeString(logFile, rec.substring(0, splitAt), CHARSET, StandardOpenOption.APPEND);
 		org.awaitility.Awaitility.await().pollDelay(Duration.ofMillis(200)).atMost(Duration.ofMillis(400))
 				.untilAsserted(() -> assertTrue(received.isEmpty()));
 
-		Files.writeString(logFile, record.substring(splitAt) + "\r\n", CHARSET, StandardOpenOption.APPEND);
+		Files.writeString(logFile, rec.substring(splitAt) + "\r\n", CHARSET, StandardOpenOption.APPEND);
 		awaitCount(1);
 
-		assertEquals(List.of(new CombatLog(record).getTimestamp()),
+		assertEquals(List.of(new CombatLog(rec).getTimestamp()),
 				received.stream().map(CombatLog::getTimestamp).toList());
 	}
 
@@ -89,12 +89,12 @@ class CombatLogWatcherTest {
 
 	@Test
 	void deliversOneThousandRecordsWithinFiveSeconds() throws Exception {
-		var record = fixtureRecords().getFirst();
+		var rec = fixtureRecords().getFirst();
 		var logFile = directory.resolve(LOG_NAME);
 		Files.createFile(logFile);
 		watcher.startWatching(received::add, directory);
 
-		var batch = String.join("\r\n", java.util.Collections.nCopies(1_000, record)) + "\r\n";
+		var batch = String.join("\r\n", java.util.Collections.nCopies(1_000, rec)) + "\r\n";
 		Files.writeString(logFile, batch, CHARSET, StandardOpenOption.APPEND);
 		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
 				.untilAsserted(() -> assertEquals(1_000, received.size()));
@@ -116,7 +116,7 @@ class CombatLogWatcherTest {
 		}
 	}
 
-	private List<java.time.LocalTime> timestamps(List<String> records) throws Exception {
-		return records.stream().map(record -> new CombatLog(record).getTimestamp()).toList();
+	private List<java.time.LocalTime> timestamps(List<String> records) {
+		return records.stream().map(rec -> new CombatLog(rec).getTimestamp()).toList();
 	}
 }

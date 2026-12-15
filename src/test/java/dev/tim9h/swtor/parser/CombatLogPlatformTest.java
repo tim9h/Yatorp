@@ -57,8 +57,8 @@ class CombatLogPlatformTest {
 
 		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
 			assertEquals(TailCursor.Status.WAITING_FOR_DIRECTORY, watcher.status());
-			assertTrue(diagnostics.stream().anyMatch(diagnostic ->
-					diagnostic.kind() == ParserDiagnostic.Kind.FILE_UNAVAILABLE));
+			assertTrue(diagnostics.stream()
+					.anyMatch(diagnostic -> diagnostic.kind() == ParserDiagnostic.Kind.FILE_UNAVAILABLE));
 		});
 
 		Files.createDirectories(logDirectory);
@@ -76,26 +76,26 @@ class CombatLogPlatformTest {
 		var logFile = logDirectory.resolve(LOG_NAME);
 		Files.createFile(logFile);
 		watcher.startWatchingEvents(events::add, diagnostics::add, logDirectory);
-		var record = fixtureRecords().get(2);
-		append(logFile, record);
+		var rec = fixtureRecords().get(2);
+		append(logFile, rec);
 		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(1, events.size()));
 
 		var movedDirectory = directory.resolve("logs-away");
 		Files.move(logDirectory, movedDirectory);
 		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
 			assertEquals(TailCursor.Status.WAITING_FOR_DIRECTORY, watcher.status());
-			assertTrue(diagnostics.stream().anyMatch(diagnostic ->
-					diagnostic.kind() == ParserDiagnostic.Kind.FILE_UNAVAILABLE));
+			assertTrue(diagnostics.stream()
+					.anyMatch(diagnostic -> diagnostic.kind() == ParserDiagnostic.Kind.FILE_UNAVAILABLE));
 		});
 
 		Files.move(movedDirectory, logDirectory);
-		append(logFile, record);
+		append(logFile, rec);
 		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(2, events.size()));
 		assertEquals(TailCursor.Status.TAILING, watcher.status());
 	}
 
-	private void append(Path path, String record) throws Exception {
-		Files.writeString(path, record + "\r\n", CHARSET, StandardOpenOption.APPEND);
+	private void append(Path path, String rec) throws Exception {
+		Files.writeString(path, rec + "\r\n", CHARSET, StandardOpenOption.APPEND);
 	}
 
 	private List<String> fixtureRecords() throws Exception {

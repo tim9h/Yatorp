@@ -27,20 +27,18 @@ public final class CombatLogParser {
 	private static final LocalDate DEFAULT_DATE = LocalDate.of(1970, 1, 1);
 	private static final Pattern LINE = Pattern.compile(
 			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>[^\\]]*)](?<suffix>(?: \\([^)]*\\))?(?: <[^>]*>)?)$");
-	private static final Pattern RECORD = Pattern.compile(
-			"^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
-	private static final Pattern SUFFIX = Pattern.compile(
-			"^(?: \\((?<misc>[^)]*)\\))?(?: <(?<tag>[^>]*)>)?$");
-	private static final Pattern EFFECT_CHANGE = Pattern.compile(
-			"^(?<name>.+?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
-	private static final Pattern STATE_EVENT = Pattern.compile(
-			"^(?<name>.+?) \\{(?<id>\\d+)}(?: (?<state>.+))?$");
-	private static final Pattern AREA_ENTERED = Pattern.compile(
-			"^(?<area>.+?) \\{(?<areaId>\\d+)}(?: (?<difficulty>.+?) \\{(?<difficultyId>\\d+)})?$");
-	private static final Pattern DISCIPLINE_CHANGED = Pattern.compile(
-			"^(?<style>.+?) \\{(?<styleId>\\d+)}/(?<discipline>.+?) \\{(?<disciplineId>\\d+)}$");
-	private static final Pattern RESOURCE_EVENT = Pattern.compile(
-			"^(?<resource>.+?) \\{(?<resourceId>\\d+)} \\((?<value>[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\)$");
+	private static final Pattern RECORD = Pattern
+			.compile("^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
+	private static final Pattern SUFFIX = Pattern.compile("^(?: \\((?<misc>[^)]*)\\))?(?: <(?<tag>[^>]*)>)?$");
+	private static final Pattern EFFECT_CHANGE = Pattern
+			.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
+	private static final Pattern STATE_EVENT = Pattern.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: (?<state>.+))?$");
+	private static final Pattern AREA_ENTERED = Pattern
+			.compile("^(?<area>.+?) \\{(?<areaId>\\d+)}(?: (?<difficulty>.+?) \\{(?<difficultyId>\\d+)})?$");
+	private static final Pattern DISCIPLINE_CHANGED = Pattern
+			.compile("^(?<style>.+?) \\{(?<styleId>\\d+)}/(?<discipline>.+?) \\{(?<disciplineId>\\d+)}$");
+	private static final Pattern RESOURCE_EVENT = Pattern
+			.compile("^(?<resource>.+?) \\{(?<resourceId>\\d+)} \\((?<value>[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\)$");
 	private static final Pattern NUMERIC_TAG = Pattern.compile("[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)");
 
 	public CombatLog parse(String line) {
@@ -81,8 +79,8 @@ public final class CombatLogParser {
 				throw malformed("Invalid combat log record section");
 			}
 			var recordName = recordMatcher.group("type");
-			var family = RecordFamily.forLogName(recordName)
-					.orElseThrow(() -> new UnsupportedCombatLogTypeException(recordName, recordMatcher.group("typeId")));
+			var family = RecordFamily.forLogName(recordName).orElseThrow(
+					() -> new UnsupportedCombatLogTypeException(recordName, recordMatcher.group("typeId")));
 			var payload = parsePayload(family, recordMatcher.group("typeId"), recordMatcher.group("payload"));
 			var effect = new Effect(lineMatcher.group("record"));
 
@@ -109,7 +107,7 @@ public final class CombatLogParser {
 					family, recordMatcher.group("typeId"), payload, miscellaneous, rawSuffix, threat, versionTag);
 		} catch (CombatlogParserException exception) {
 			throw exception;
-		} catch (DateTimeException | IllegalArgumentException exception) {
+		} catch (DateTimeException | IllegalArgumentException _) {
 			throw malformed("Invalid combat log field structure");
 		}
 	}
@@ -120,46 +118,46 @@ public final class CombatLogParser {
 		}
 		Matcher matcher;
 		switch (family) {
-			case APPLY_EFFECT, REMOVE_EFFECT, MODIFY_CHARGES -> {
-				matcher = EFFECT_CHANGE.matcher(payload);
-				if (!matcher.matches()) {
-					throw malformed("Invalid effect-change payload");
-				}
-				var charges = matcher.group("charges");
-				return new EffectChange(family, recordFamilyId, matcher.group("name"), matcher.group("id"),
-						charges == null ? null : Integer.valueOf(charges), matcher.group("chargesId"));
+		case APPLY_EFFECT, REMOVE_EFFECT, MODIFY_CHARGES -> {
+			matcher = EFFECT_CHANGE.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid effect-change payload");
 			}
-			case EVENT -> {
-				matcher = STATE_EVENT.matcher(payload);
-				if (!matcher.matches()) {
-					throw malformed("Invalid state-event payload");
-				}
-				return new StateEvent(matcher.group("name"), matcher.group("id"), matcher.group("state"));
+			var charges = matcher.group("charges");
+			return new EffectChange(family, recordFamilyId, matcher.group("name"), matcher.group("id"),
+					charges == null ? null : Integer.valueOf(charges), matcher.group("chargesId"));
+		}
+		case EVENT -> {
+			matcher = STATE_EVENT.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid state-event payload");
 			}
-			case AREA_ENTERED -> {
-				matcher = AREA_ENTERED.matcher(payload);
-				if (!matcher.matches()) {
-					throw malformed("Invalid area-entered payload");
-				}
-				return new AreaEntered(matcher.group("area"), matcher.group("areaId"), matcher.group("difficulty"),
-						matcher.group("difficultyId"));
+			return new StateEvent(matcher.group("name"), matcher.group("id"), matcher.group("state"));
+		}
+		case AREA_ENTERED -> {
+			matcher = AREA_ENTERED.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid area-entered payload");
 			}
-			case DISCIPLINE_CHANGED -> {
-				matcher = DISCIPLINE_CHANGED.matcher(payload);
-				if (!matcher.matches()) {
-					throw malformed("Invalid discipline-changed payload");
-				}
-				return new DisciplineChanged(matcher.group("style"), matcher.group("styleId"),
-						matcher.group("discipline"), matcher.group("disciplineId"));
+			return new AreaEntered(matcher.group("area"), matcher.group("areaId"), matcher.group("difficulty"),
+					matcher.group("difficultyId"));
+		}
+		case DISCIPLINE_CHANGED -> {
+			matcher = DISCIPLINE_CHANGED.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid discipline-changed payload");
 			}
-			case RESTORE, SPEND -> {
-				matcher = RESOURCE_EVENT.matcher(payload);
-				if (!matcher.matches()) {
-					throw malformed("Invalid resource-event payload");
-				}
-				return new ResourceEvent(family, matcher.group("resource"), matcher.group("resourceId"),
-						new BigDecimal(matcher.group("value")));
+			return new DisciplineChanged(matcher.group("style"), matcher.group("styleId"), matcher.group("discipline"),
+					matcher.group("disciplineId"));
+		}
+		case RESTORE, SPEND -> {
+			matcher = RESOURCE_EVENT.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid resource-event payload");
 			}
+			return new ResourceEvent(family, matcher.group("resource"), matcher.group("resourceId"),
+					new BigDecimal(matcher.group("value")));
+		}
 		}
 		throw new IllegalStateException("Unhandled record family: " + family);
 	}
@@ -173,7 +171,8 @@ public final class CombatLogParser {
 	}
 
 	public record ParsedRecord(LocalTime time, LocalDateTime timestamp, Entity sourceEntity, Entity targetEntity,
-			Actor source, Actor target, Ability ability, Effect effect, RecordFamily recordFamily, String recordFamilyId,
-			CombatEventPayload payload, String misc, String rawSuffix, BigDecimal threat, String versionTag) {
+			Actor source, Actor target, Ability ability, Effect effect, RecordFamily recordFamily,
+			String recordFamilyId, CombatEventPayload payload, String misc, String rawSuffix, BigDecimal threat,
+			String versionTag) {
 	}
 }

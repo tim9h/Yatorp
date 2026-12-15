@@ -5,8 +5,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
 
-public record CombatLogFile(Path path, LocalDateTime filenameTimestamp, Optional<String> fileIdentity,
-		boolean active) {
+public record CombatLogFile(Path path, LocalDateTime filenameTimestamp, Optional<String> fileIdentity, boolean active) {
 
 	public CombatLogFile {
 		Objects.requireNonNull(path);

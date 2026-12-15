@@ -6,11 +6,7 @@ import java.util.Objects;
 public record ParserDiagnostic(Kind kind, Path path, Long byteOffset, String message) {
 
 	public enum Kind {
-		MALFORMED_RECORD,
-		UNSUPPORTED_RECORD_TYPE,
-		OVERSIZED_LINE,
-		FILE_UNAVAILABLE,
-		IO_ERROR
+		MALFORMED_RECORD, UNSUPPORTED_RECORD_TYPE, OVERSIZED_LINE, FILE_UNAVAILABLE, IO_ERROR
 	}
 
 	public ParserDiagnostic {

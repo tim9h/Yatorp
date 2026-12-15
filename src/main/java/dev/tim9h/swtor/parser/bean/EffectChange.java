@@ -12,7 +12,8 @@ public record EffectChange(RecordFamily actionFamily, String actionIdentifier, S
 		Objects.requireNonNull(effectIdentifier);
 		if (actionFamily != RecordFamily.APPLY_EFFECT && actionFamily != RecordFamily.REMOVE_EFFECT
 				&& actionFamily != RecordFamily.MODIFY_CHARGES) {
-			throw new IllegalArgumentException("Effect-change action must be ApplyEffect, RemoveEffect, or ModifyCharges");
+			throw new IllegalArgumentException(
+					"Effect-change action must be ApplyEffect, RemoveEffect, or ModifyCharges");
 		}
 		if ((charges == null) != (chargesIdentifier == null)) {
 			throw new IllegalArgumentException("charges and chargesIdentifier must be present together");

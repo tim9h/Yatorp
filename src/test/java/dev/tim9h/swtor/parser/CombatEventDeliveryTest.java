@@ -70,9 +70,8 @@ class CombatEventDeliveryTest {
 			received.add(event);
 		}, diagnostics::add, directory);
 
-		var record = fixtureRecords().get(2);
-		Files.writeString(logFile, String.join("\r\n", record, record) + "\r\n", CHARSET,
-				StandardOpenOption.APPEND);
+		var rec = fixtureRecords().get(2);
+		Files.writeString(logFile, String.join("\r\n", rec, rec) + "\r\n", CHARSET, StandardOpenOption.APPEND);
 
 		Awaitility.await().atMost(Duration.ofSeconds(5))
 				.untilAsserted(() -> assertEquals(TailCursor.Status.FAILED, watcher.status()));

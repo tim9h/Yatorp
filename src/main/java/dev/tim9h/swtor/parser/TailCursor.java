@@ -9,12 +9,7 @@ public final class TailCursor {
 	public static final int MAX_LINE_BYTES = 64 * 1024;
 
 	public enum Status {
-		STARTING,
-		WAITING_FOR_DIRECTORY,
-		WAITING_FOR_FILE,
-		TAILING,
-		STOPPED,
-		FAILED
+		STARTING, WAITING_FOR_DIRECTORY, WAITING_FOR_FILE, TAILING, STOPPED, FAILED
 	}
 
 	private Path activePath;

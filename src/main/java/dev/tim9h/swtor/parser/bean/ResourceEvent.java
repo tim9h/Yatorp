@@ -3,8 +3,8 @@ package dev.tim9h.swtor.parser.bean;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-public record ResourceEvent(RecordFamily action, String resourceName, String resourceIdentifier,
-		BigDecimal value) implements CombatEventPayload {
+public record ResourceEvent(RecordFamily action, String resourceName, String resourceIdentifier, BigDecimal value)
+		implements CombatEventPayload {
 
 	public ResourceEvent {
 		Objects.requireNonNull(action);

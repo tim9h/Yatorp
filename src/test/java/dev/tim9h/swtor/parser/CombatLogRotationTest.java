@@ -59,12 +59,12 @@ class CombatLogRotationTest {
 	@Test
 	void waitsForFirstMatchingLogAndReadsItFromBeginning() throws Exception {
 		watcher.startWatching(received::add, directory);
-		var record = fixtureRecords().getFirst();
-		writeRecord(directory.resolve(NEW_NAME), record);
+		var rec = fixtureRecords().getFirst();
+		writeRecord(directory.resolve(NEW_NAME), rec);
 
 		awaitCount(1);
 
-		assertEquals(List.of(new CombatLog(record).getTimestamp()),
+		assertEquals(List.of(new CombatLog(rec).getTimestamp()),
 				received.stream().map(CombatLog::getTimestamp).toList());
 	}
 
@@ -99,24 +99,22 @@ class CombatLogRotationTest {
 		watcher.startWatching(received::add, directory);
 
 		var oldRecords = java.util.Collections.nCopies(1_000, records.get(2));
-		Files.writeString(oldFile, String.join("\r\n", oldRecords) + "\r\n", CHARSET,
-				StandardOpenOption.APPEND);
+		Files.writeString(oldFile, String.join("\r\n", oldRecords) + "\r\n", CHARSET, StandardOpenOption.APPEND);
 		writeRecord(newFile, records.get(3));
 
 		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
 				.untilAsserted(() -> assertEquals(1_001, received.size()));
 		assertTrue(received.subList(0, 1_000).stream()
 				.allMatch(log -> log.getTimestamp().equals(new CombatLog(records.get(2)).getTimestamp())));
-		assertEquals(new CombatLog(records.get(3)).getTimestamp(),
-				received.getLast().getTimestamp());
+		assertEquals(new CombatLog(records.get(3)).getTimestamp(), received.getLast().getTimestamp());
 	}
 
-	private void writeRecord(Path path, String record) throws Exception {
-		Files.writeString(path, record + "\r\n", CHARSET);
+	private void writeRecord(Path path, String rec) throws Exception {
+		Files.writeString(path, rec + "\r\n", CHARSET);
 	}
 
-	private void appendRecord(Path path, String record) throws Exception {
-		Files.writeString(path, record + "\r\n", CHARSET, StandardOpenOption.APPEND);
+	private void appendRecord(Path path, String rec) throws Exception {
+		Files.writeString(path, rec + "\r\n", CHARSET, StandardOpenOption.APPEND);
 	}
 
 	private void awaitCount(int expected) {

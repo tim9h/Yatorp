@@ -2,8 +2,8 @@ package dev.tim9h.swtor.parser.bean;
 
 import java.util.Objects;
 
-public record AreaEntered(String areaName, String areaIdentifier, String difficultyName,
-		String difficultyIdentifier) implements CombatEventPayload {
+public record AreaEntered(String areaName, String areaIdentifier, String difficultyName, String difficultyIdentifier)
+		implements CombatEventPayload {
 
 	public AreaEntered {
 		Objects.requireNonNull(areaName);

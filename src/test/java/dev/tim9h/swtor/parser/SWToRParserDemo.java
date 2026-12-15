@@ -11,7 +11,7 @@ public class SWToRParserDemo {
 
 	private final CombatLogWatcher watcher = new CombatLogWatcher();
 
-	public static void main(String[] args) {
+	public static void main() {
 		var parser = new SWToRParserDemo();
 		parser.parse();
 	}

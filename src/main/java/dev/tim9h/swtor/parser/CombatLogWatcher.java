@@ -8,8 +8,8 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
 import java.time.Duration;
@@ -116,7 +116,7 @@ public class CombatLogWatcher {
 				try {
 					registerDirectory();
 					selectInitialFile();
-				} catch (IOException exception) {
+				} catch (IOException _) {
 					cursor.status(TailCursor.Status.WAITING_FOR_DIRECTORY);
 				}
 			} else {
@@ -128,8 +128,7 @@ public class CombatLogWatcher {
 		} catch (IOException exception) {
 			running = false;
 			closeWatchService();
-			throw new IllegalStateException("Unable to start combat log watcher for " + combatLogsPath,
-					exception);
+			throw new IllegalStateException("Unable to start combat log watcher for " + combatLogsPath, exception);
 		}
 	}
 
@@ -145,7 +144,7 @@ public class CombatLogWatcher {
 			stoppedWorker.interrupt();
 			try {
 				stoppedWorker.join(RECONCILIATION_INTERVAL.toMillis() * 2);
-			} catch (InterruptedException exception) {
+			} catch (InterruptedException _) {
 				Thread.currentThread().interrupt();
 			}
 		}
@@ -164,10 +163,8 @@ public class CombatLogWatcher {
 				var key = watchService.poll(RECONCILIATION_INTERVAL.toMillis(), TimeUnit.MILLISECONDS);
 				if (key != null) {
 					key.pollEvents();
-					if (!key.reset()) {
-						if (key == directoryWatchKey) {
-							directoryWatchKey = null;
-						}
+					if (!key.reset() && key == directoryWatchKey) {
+						directoryWatchKey = null;
 					}
 				}
 				if (!reconcileDirectory()) {
@@ -175,10 +172,10 @@ public class CombatLogWatcher {
 				}
 				reconcileActiveFile();
 				readActiveFile();
-			} catch (InterruptedException exception) {
+			} catch (InterruptedException _) {
 				Thread.currentThread().interrupt();
 				break;
-			} catch (ClosedWatchServiceException exception) {
+			} catch (ClosedWatchServiceException _) {
 				break;
 			} catch (IOException exception) {
 				if (running && !ioProblemReported) {
@@ -294,7 +291,7 @@ public class CombatLogWatcher {
 		if (activeFile != null && !activeFile.path().equals(file.path())) {
 			try {
 				readActiveFile();
-			} catch (NoSuchFileException exception) {
+			} catch (NoSuchFileException _) {
 				reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.FILE_UNAVAILABLE, activeFile.path(),
 						cursor.byteOffset(), "Previous combat log disappeared before it could be fully read"));
 			}

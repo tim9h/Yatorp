@@ -32,8 +32,7 @@ class CombatLogMemorySoakTest {
 
 	private static final long MEMORY_GROWTH_LIMIT_BYTES = 64L * 1024 * 1024;
 
-	private static final Duration SOAK_DURATION = Duration
-			.parse(System.getProperty("swtor.soak.duration", "PT1H"));
+	private static final Duration SOAK_DURATION = Duration.parse(System.getProperty("swtor.soak.duration", "PT1H"));
 
 	@TempDir
 	Path directory;
@@ -51,10 +50,10 @@ class CombatLogMemorySoakTest {
 	@EnabledIfSystemProperty(named = "swtor.soak", matches = "true")
 	void keepsRetainedMemoryBoundedDuringOneHourOfAppendsAndRotation() throws Exception {
 		var activeLog = directory.resolve("combat_2026-12-14_21_00_00_000001.txt");
-		var record = "[23:02:25.479] [@Playername#689144335813939|(895.13,4.72,192.82,109.65)|(1/121770)] [=] [Advanced Kyrprax Versatile Stim {4256329770205184}] [ApplyEffect {836045448945477}: Advanced Kyrprax Versatile Stim {4256329770205184}]";
+		var rec = "[23:02:25.479] [@Playername#689144335813939|(895.13,4.72,192.82,109.65)|(1/121770)] [=] [Advanced Kyrprax Versatile Stim {4256329770205184}] [ApplyEffect {836045448945477}: Advanced Kyrprax Versatile Stim {4256329770205184}]";
 		var unexpectedDiagnostic = new AtomicReference<ParserDiagnostic>();
 		Files.createFile(activeLog);
-		watcher.startWatchingEvents(event -> delivered.incrementAndGet(), unexpectedDiagnostic::set, directory);
+		watcher.startWatchingEvents(_ -> delivered.incrementAndGet(), unexpectedDiagnostic::set, directory);
 
 		var runtime = Runtime.getRuntime();
 		long baselineRetained = -1;
@@ -64,7 +63,7 @@ class CombatLogMemorySoakTest {
 		long soakStart = System.nanoTime();
 		long deadline = System.nanoTime() + SOAK_DURATION.toNanos();
 		long nextMemorySample = System.nanoTime() + Duration.ofMinutes(1).toNanos();
-		var batch = (String.join("\r\n", java.util.Collections.nCopies(RECORDS_PER_BATCH, record)) + "\r\n");
+		var batch = (String.join("\r\n", java.util.Collections.nCopies(RECORDS_PER_BATCH, rec)) + "\r\n");
 
 		while (System.nanoTime() < deadline) {
 			Files.writeString(activeLog, batch, CHARSET, StandardOpenOption.APPEND);
@@ -92,7 +91,7 @@ class CombatLogMemorySoakTest {
 		var rotationLog = directory.resolve("combat_2999-12-31_23_59_59_999999.txt");
 		Files.createFile(rotationLog);
 		var rotationStart = System.nanoTime();
-		Files.writeString(rotationLog, record + "\r\n", CHARSET, StandardOpenOption.APPEND);
+		Files.writeString(rotationLog, rec + "\r\n", CHARSET, StandardOpenOption.APPEND);
 		var finalExpected = expectedDelivered + 1;
 		Awaitility.await().atMost(Duration.ofSeconds(2)).until(() -> delivered.get() >= finalExpected);
 		var rotationLatency = Duration.ofNanos(System.nanoTime() - rotationStart);

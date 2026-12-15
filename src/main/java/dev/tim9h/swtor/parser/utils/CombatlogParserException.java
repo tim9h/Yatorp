@@ -5,8 +5,7 @@ public class CombatlogParserException extends RuntimeException {
 	private static final long serialVersionUID = 1L;
 
 	public enum Type {
-		UNPARSABLE_COMBATLOG,
-		UNSUPPORTED_RECORD_TYPE
+		UNPARSABLE_COMBATLOG, UNSUPPORTED_RECORD_TYPE
 	}
 
 	private final Type type;

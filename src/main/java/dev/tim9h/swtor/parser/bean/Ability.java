@@ -6,8 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 
 public final class Ability {
 
-	private static final Pattern PATTERN = Pattern
-			.compile("^(?<name>.*?)\\s*\\{(?<id>\\d+)}$");
+	private static final Pattern PATTERN = Pattern.compile("^(?<name>.*?)\\s*\\{(?<id>\\d+)}$");
 
 	private final String abilityName;
 

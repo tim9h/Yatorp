@@ -46,8 +46,7 @@ public final class CombatLogDirectoryResolver {
 				return resolveConfiguredPath(configuredDirectory, home);
 			}
 			var userDirectories = environment.get("XDG_CONFIG_HOME");
-			var configDirectory = userDirectories == null || userDirectories.isBlank()
-					? home.resolve(".config")
+			var configDirectory = userDirectories == null || userDirectories.isBlank() ? home.resolve(".config")
 					: resolveConfiguredPath(userDirectories, home);
 			var userDirectoriesFile = configDirectory.resolve("user-dirs.dirs");
 			if (Files.isRegularFile(userDirectoriesFile)) {
@@ -85,8 +84,8 @@ public final class CombatLogDirectoryResolver {
 		Process process = null;
 		try {
 			process = new ProcessBuilder("reg.exe", "query",
-					"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders",
-					"/v", "Personal").redirectErrorStream(true).start();
+					"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders", "/v",
+					"Personal").redirectErrorStream(true).start();
 			if (!process.waitFor(2, TimeUnit.SECONDS)) {
 				process.destroyForcibly();
 				LOGGER.debug("Timed out reading the Windows Documents folder setting; using a fallback");
@@ -122,8 +121,8 @@ public final class CombatLogDirectoryResolver {
 	}
 
 	private Path resolveConfiguredPath(String value, Path home, Map<String, String> environment) {
-		var configuredPath = expandEnvironmentVariables(unquote(value), environment)
-				.replace("${HOME}", home.toString()).replace("$HOME", home.toString());
+		var configuredPath = expandEnvironmentVariables(unquote(value), environment).replace("${HOME}", home.toString())
+				.replace("$HOME", home.toString());
 		if (configuredPath.equals("~")) {
 			configuredPath = home.toString();
 		} else if (configuredPath.startsWith("~/")) {
