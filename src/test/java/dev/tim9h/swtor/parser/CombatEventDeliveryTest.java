@@ -92,6 +92,17 @@ class CombatEventDeliveryTest {
 	}
 
 	@Test
+	void continuesAfterMalformedRecordWithDefaultDiagnostics() throws Exception {
+		var logFile = createEmptyLog();
+		watcher.startWatchingEvents(received::add, directory);
+		Files.writeString(logFile, "not a combat record\r\n" + fixtureRecords().get(2) + "\r\n",
+				CHARSET, StandardOpenOption.APPEND);
+
+		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(1, received.size()));
+		assertEquals(RecordFamily.APPLY_EFFECT, received.getFirst().recordFamily());
+	}
+
+	@Test
 	void logsConsumerFailuresAndMarksWatcherFailed() throws Exception {
 		var logFile = createEmptyLog();
 		var shouldFailOnce = new AtomicBoolean(true);

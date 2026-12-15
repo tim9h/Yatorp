@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.tim9h.swtor.parser.bean.CombatLog;
+import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 
 class CombatLogWatcherTest {
 
@@ -30,7 +31,7 @@ class CombatLogWatcherTest {
 
 	private final CombatLogWatcher watcher = new CombatLogWatcher();
 
-	private final List<CombatLog> received = new CopyOnWriteArrayList<>();
+	private final List<CombatLogEvent> received = new CopyOnWriteArrayList<>();
 
 	@AfterEach
 	void stopWatcher() {
@@ -43,13 +44,14 @@ class CombatLogWatcherTest {
 		var logFile = directory.resolve(LOG_NAME);
 		Files.writeString(logFile, records.getFirst() + "\r\n", CHARSET);
 
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 		var appendedRecords = records.subList(1, 4);
 		append(logFile, appendedRecords);
 
 		awaitCount(appendedRecords.size());
 
-		assertEquals(timestamps(appendedRecords), received.stream().map(CombatLog::getTimestamp).toList());
+		assertEquals(timestamps(appendedRecords),
+				received.stream().map(event -> event.timestamp().toLocalTime()).toList());
 	}
 
 	@Test
@@ -57,7 +59,7 @@ class CombatLogWatcherTest {
 		var rec = fixtureRecords().getFirst();
 		var logFile = directory.resolve(LOG_NAME);
 		Files.createFile(logFile);
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 
 		var splitAt = rec.length() / 2;
 		Files.writeString(logFile, rec.substring(0, splitAt), CHARSET, StandardOpenOption.APPEND);
@@ -68,7 +70,7 @@ class CombatLogWatcherTest {
 		awaitCount(1);
 
 		assertEquals(List.of(new CombatLog(rec).getTimestamp()),
-				received.stream().map(CombatLog::getTimestamp).toList());
+				received.stream().map(event -> event.timestamp().toLocalTime()).toList());
 	}
 
 	@Test
@@ -77,14 +79,14 @@ class CombatLogWatcherTest {
 		var logFile = directory.resolve(LOG_NAME);
 		var partialLength = records.getFirst().length() / 2;
 		Files.writeString(logFile, records.getFirst().substring(0, partialLength), CHARSET);
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 
 		Files.writeString(logFile, records.getFirst().substring(partialLength) + "\r\n" + records.get(1) + "\r\n",
 				CHARSET, StandardOpenOption.APPEND);
 		awaitCount(1);
 
 		assertEquals(List.of(new CombatLog(records.get(1)).getTimestamp()),
-				received.stream().map(CombatLog::getTimestamp).toList());
+				received.stream().map(event -> event.timestamp().toLocalTime()).toList());
 	}
 
 	@Test
@@ -92,7 +94,7 @@ class CombatLogWatcherTest {
 		var rec = fixtureRecords().getFirst();
 		var logFile = directory.resolve(LOG_NAME);
 		Files.createFile(logFile);
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 
 		var batch = String.join("\r\n", java.util.Collections.nCopies(1_000, rec)) + "\r\n";
 		Files.writeString(logFile, batch, CHARSET, StandardOpenOption.APPEND);

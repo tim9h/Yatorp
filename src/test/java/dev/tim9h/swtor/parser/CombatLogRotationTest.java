@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.tim9h.swtor.parser.bean.CombatLog;
+import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 
 class CombatLogRotationTest {
 
@@ -32,7 +33,7 @@ class CombatLogRotationTest {
 
 	private final CombatLogWatcher watcher = new CombatLogWatcher();
 
-	private final List<CombatLog> received = new CopyOnWriteArrayList<>();
+	private final List<CombatLogEvent> received = new CopyOnWriteArrayList<>();
 
 	@AfterEach
 	void stopWatcher() {
@@ -47,25 +48,25 @@ class CombatLogRotationTest {
 		writeRecord(oldFile, records.getFirst());
 		writeRecord(newFile, records.get(1));
 
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 		appendRecord(oldFile, records.get(2));
 		appendRecord(newFile, records.get(3));
 		awaitCount(1);
 
 		assertEquals(List.of(new CombatLog(records.get(3)).getTimestamp()),
-				received.stream().map(CombatLog::getTimestamp).toList());
+				received.stream().map(event -> event.timestamp().toLocalTime()).toList());
 	}
 
 	@Test
 	void waitsForFirstMatchingLogAndReadsItFromBeginning() throws Exception {
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 		var rec = fixtureRecords().getFirst();
 		writeRecord(directory.resolve(NEW_NAME), rec);
 
 		awaitCount(1);
 
 		assertEquals(List.of(new CombatLog(rec).getTimestamp()),
-				received.stream().map(CombatLog::getTimestamp).toList());
+				received.stream().map(event -> event.timestamp().toLocalTime()).toList());
 	}
 
 	@Test
@@ -74,7 +75,7 @@ class CombatLogRotationTest {
 		var oldFile = directory.resolve(OLD_NAME);
 		var newFile = directory.resolve(NEW_NAME);
 		writeRecord(oldFile, records.getFirst());
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 
 		var rotationStarted = System.nanoTime();
 		writeRecord(newFile, records.get(1));
@@ -87,7 +88,7 @@ class CombatLogRotationTest {
 				.untilAsserted(() -> assertEquals(
 						List.of(new CombatLog(records.get(1)).getTimestamp(),
 								new CombatLog(records.get(3)).getTimestamp()),
-						received.stream().map(CombatLog::getTimestamp).toList()));
+						received.stream().map(event -> event.timestamp().toLocalTime()).toList()));
 	}
 
 	@Test
@@ -96,7 +97,7 @@ class CombatLogRotationTest {
 		var oldFile = directory.resolve(OLD_NAME);
 		var newFile = directory.resolve(NEW_NAME);
 		writeRecord(oldFile, records.getFirst());
-		watcher.startWatching(received::add, directory);
+		watcher.startWatchingEvents(received::add, directory);
 
 		var oldRecords = java.util.Collections.nCopies(1_000, records.get(2));
 		Files.writeString(oldFile, String.join("\r\n", oldRecords) + "\r\n", CHARSET, StandardOpenOption.APPEND);
@@ -105,8 +106,8 @@ class CombatLogRotationTest {
 		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5))
 				.untilAsserted(() -> assertEquals(1_001, received.size()));
 		assertTrue(received.subList(0, 1_000).stream()
-				.allMatch(log -> log.getTimestamp().equals(new CombatLog(records.get(2)).getTimestamp())));
-		assertEquals(new CombatLog(records.get(3)).getTimestamp(), received.getLast().getTimestamp());
+				.allMatch(log -> log.timestamp().toLocalTime().equals(new CombatLog(records.get(2)).getTimestamp())));
+		assertEquals(new CombatLog(records.get(3)).getTimestamp(), received.getLast().timestamp().toLocalTime());
 	}
 
 	private void writeRecord(Path path, String rec) throws Exception {

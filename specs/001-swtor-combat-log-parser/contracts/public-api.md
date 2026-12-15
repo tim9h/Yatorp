@@ -7,12 +7,11 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
 
 ## Configuration and lifecycle
 
-- `CombatLogWatcher.startWatching(Consumer<CombatLog>)` uses the non-GUI default Documents
+- `CombatLogWatcher.startWatchingEvents(Consumer<CombatLogEvent>)` uses the non-GUI default Documents
   resolver. On Linux it honors XDG Documents configuration; on Windows it reads the user's
   `Personal` known-folder setting and falls back to OneDrive or `USERPROFILE/Documents`; other
   cases use `user.home/Documents`.
-- `startWatching(Consumer<CombatLog>, Path)` and `startWatchingEvents(..., Path)` allow an explicit
-  log directory.
+- `startWatchingEvents(..., Path)` overloads allow an explicit log directory.
 - Directory notifications are registered before the initial file scan. The newest regular file
   matching `combat_YYYY-MM-DD_HH_MM_SS_microseconds.txt` is selected.
 - At startup, the selected file begins at its current byte length. If the directory or a matching
@@ -29,9 +28,8 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
 
 - `CombatLogParser.parse(String, LocalDateTime, LocalTime)` returns a typed `CombatLog`, which
   implements `CombatLogEvent`. Its `timestamp()` uses the file date and advances across midnight.
-- `startWatchingEvents(Consumer<CombatLogEvent>, Consumer<ParserDiagnostic>, Path)` exposes typed
-  events and diagnostics. The compatible `startWatching(Consumer<CombatLog>, Path)` overload is
-  also retained.
+- `startWatchingEvents` delivers typed events; overloads accept a diagnostic consumer or log
+  diagnostics by default, and use either the default directory or an explicit path.
 - Events and diagnostics are delivered serially by one worker. Callbacks should return promptly;
   no unbounded event queue is maintained.
 - A complete supported line produces one event. Incomplete lines wait for LF or CRLF; decoding is

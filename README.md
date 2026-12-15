@@ -35,6 +35,9 @@ watcher.startWatchingEvents(
 Runtime.getRuntime().addShutdownHook(new Thread(watcher::stopWatching));
 ```
 
+Omit the diagnostic consumer to log diagnostics by default; this also works with an explicit
+directory: `watcher.startWatchingEvents(eventConsumer, logDirectory)`.
+
 The watcher runs on a virtual thread, so the application must keep a non-daemon thread alive for
 as long as it wants to monitor logs. The test-source `SWToRParserDemo` does this until interrupted;
 run it from your IDE and press Ctrl+C or stop the run configuration to end it.

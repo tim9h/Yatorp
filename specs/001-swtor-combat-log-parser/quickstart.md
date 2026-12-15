@@ -68,8 +68,8 @@ the first one-minute sample as processed history increases).
 The non-GUI `CombatLogDirectoryResolver` uses the platform's user Documents location where
 available: Linux XDG Documents configuration, the Windows `Personal` known-folder setting (with
 OneDrive/`USERPROFILE` fallbacks), or `user.home/Documents` as the conventional fallback. If SWTOR
-logs are stored elsewhere, pass that directory to `startWatching(..., Path)` or
-`startWatchingEvents(..., Path)`. A missing directory is reported and retried rather than created
+logs are stored elsewhere, pass that directory to `startWatchingEvents(..., Path)`. A missing
+directory is reported and retried rather than created
 by the library.
 
 ## Check the live SWTOR format safely

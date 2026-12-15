@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import dev.tim9h.swtor.parser.bean.CombatLog;
+import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 import dev.tim9h.swtor.parser.utils.CombatLogDirectoryResolver;
 
 public class SWToRParserDemo {
@@ -21,7 +21,7 @@ public class SWToRParserDemo {
 	}
 
 	void parse(Path directory) throws InterruptedException {
-		watcher.startWatching(this::acceptLog, directory);
+		watcher.startWatchingEvents(this::acceptLog, directory);
 		try {
 			logger.info("Watching combat logs in {}; press Ctrl+C to stop", directory);
 			while (watcher.status() != TailCursor.Status.FAILED && watcher.status() != TailCursor.Status.STOPPED) {
@@ -35,7 +35,7 @@ public class SWToRParserDemo {
 		}
 	}
 
-	private void acceptLog(CombatLog log) {
+	private void acceptLog(CombatLogEvent log) {
 		logger.info(() -> log);
 	}
 

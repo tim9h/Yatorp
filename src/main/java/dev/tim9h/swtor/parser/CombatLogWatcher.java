@@ -20,7 +20,6 @@ import java.util.function.Consumer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import dev.tim9h.swtor.parser.bean.CombatLog;
 import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 import dev.tim9h.swtor.parser.bean.ParserDiagnostic;
 import dev.tim9h.swtor.parser.utils.CombatLogDirectoryResolver;
@@ -66,24 +65,12 @@ public class CombatLogWatcher {
 
 	private boolean initialScanComplete;
 
-	public synchronized void startWatching(Consumer<CombatLog> logConsumer) {
-		startWatching(logConsumer, new CombatLogDirectoryResolver().defaultCombatLogsDirectory());
+	public synchronized void startWatchingEvents(Consumer<CombatLogEvent> logConsumer) {
+		startWatchingEvents(logConsumer, CombatLogWatcher::logDiagnostic);
 	}
 
-	public synchronized void startWatching(Consumer<CombatLog> logConsumer, Path path) {
-		startWatching(logConsumer, CombatLogWatcher::logDiagnostic, path);
-	}
-
-	public synchronized void startWatching(Consumer<CombatLog> logConsumer,
-			Consumer<ParserDiagnostic> logDiagnosticConsumer, Path path) {
-		Objects.requireNonNull(logConsumer, "logConsumer");
-		startWatchingEvents(event -> {
-			if (event instanceof CombatLog combatLog) {
-				logConsumer.accept(combatLog);
-			} else {
-				throw new IllegalArgumentException("Unsupported combat event implementation");
-			}
-		}, logDiagnosticConsumer, path);
+	public synchronized void startWatchingEvents(Consumer<CombatLogEvent> logConsumer, Path path) {
+		startWatchingEvents(logConsumer, CombatLogWatcher::logDiagnostic, path);
 	}
 
 	public synchronized void startWatchingEvents(Consumer<CombatLogEvent> logConsumer,
