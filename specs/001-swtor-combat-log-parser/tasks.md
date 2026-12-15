@@ -62,18 +62,18 @@ order, without replaying pre-start content or retaining full log history.
 the previous file after switching.
 
 **Independent Test**: Exercise startup with multiple matching files, startup with no matching file,
-and file rotation with records already present in the new file; verify that old startup contents
-are skipped, a first-created file is read from byte zero, and only the new file contributes
-records after rotation.
+and file rotation with unread complete records in the old file and records already present in the
+new file; verify that old startup contents are skipped, old unread records are drained before the
+switch, later old-file appends are ignored, and a first-created file is read from byte zero.
 
 ### Tests for User Story 2
 
-- [X] T004 [US2] Add deterministic tests for newest-file selection, no-file startup, new-file contents available before notification, duplicate notifications, and ignored old-file appends in `src\test\java\dev\tim9h\swtor\parser\CombatLogRotationTest.java`.
+- [X] T004 [US2] Add deterministic tests for newest-file selection, no-file startup, new-file contents available before notification, duplicate notifications, draining unread old-file records, and ignored old-file appends in `src\test\java\dev\tim9h\swtor\parser\CombatLogRotationTest.java`.
 
 ### Implementation for User Story 2
 
 - [X] T005 [US2] Implement filename validation, timestamp ordering, and active-file identity metadata in `src\main\java\dev\tim9h\swtor\parser\CombatLogFile.java` and `src\main\java\dev\tim9h\swtor\parser\utils\CombatLogFileSelector.java`; follow `data-model.md` fields `Combat Log File.path`, `.filenameTimestamp`, `.fileIdentity`, and `.active`.
-- [X] T006 [US2] Integrate initial selection and rotation into `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java` and `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java`; start existing startup files at their current byte length, start files created after startup at byte zero, discard the old partial line on switching, and ignore all later old-file appends.
+- [X] T006 [US2] Integrate initial selection and rotation into `src\main\java\dev\tim9h\swtor\parser\CombatLogWatcher.java` and `src\main\java\dev\tim9h\swtor\parser\utils\IncrementalLogReader.java`; start existing startup files at their current byte length, drain complete available records from the old file before switching, discard its incomplete trailing line, start new files at byte zero, and ignore later old-file appends.
 
 **Checkpoint**: The watcher follows only the newest timestamped combat log and reads a new
 post-start file from its beginning.

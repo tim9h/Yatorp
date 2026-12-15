@@ -28,7 +28,8 @@ for that exact toolchain.
 The automated tests use sanitized fixtures and temporary directories to cover:
 
 1. Startup offsets, ordered batched appends, a split line, and 1,000 records within 5 seconds.
-2. Newest-file selection, no-file startup, rotation, and ignored old-file appends.
+2. Newest-file selection, no-file startup, draining complete old-file records before rotation, and
+   ignoring later old-file appends.
 3. All eight supported record families, actor aliasing, typed payload values, suffix handling,
    midnight rollover, malformed records, and unknown-type exceptions.
 4. Watcher diagnostics for unsupported/malformed input and continued processing of later records.
@@ -85,6 +86,7 @@ The live log directory was inspected read-only and compared structurally with
 ## Expected outcomes
 
 - Existing startup contents are skipped; complete appended records arrive once and in source order.
-- New files start at byte zero, and the previous file is ignored after rotation.
+- New files start at byte zero after complete available records from the previous file are read;
+  later appends to the previous file are ignored.
 - Memory use is proportional to the active read and partial-line buffers, not total log history.
 - The same sanitized fixture produces equivalent parsed values on Windows and Linux.

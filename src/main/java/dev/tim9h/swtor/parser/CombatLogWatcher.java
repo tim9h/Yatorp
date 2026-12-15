@@ -6,6 +6,7 @@ import java.nio.channels.FileChannel;
 import java.nio.file.ClosedWatchServiceException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.StandardOpenOption;
@@ -173,12 +174,7 @@ public class CombatLogWatcher {
 					continue;
 				}
 				reconcileActiveFile();
-				if (cursor.activePath() != null) {
-					reader.readAvailable(cursor.activePath(), cursor, this::parseLine,
-							offset -> reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.OVERSIZED_LINE,
-									cursor.activePath(), offset, "Discarded an oversized combat log line")));
-					ioProblemReported = false;
-				}
+				readActiveFile();
 			} catch (InterruptedException exception) {
 				Thread.currentThread().interrupt();
 				break;
@@ -294,10 +290,29 @@ public class CombatLogWatcher {
 		}
 	}
 
-	private void switchTo(CombatLogFile file) {
+	private void switchTo(CombatLogFile file) throws IOException {
+		if (activeFile != null && !activeFile.path().equals(file.path())) {
+			try {
+				readActiveFile();
+			} catch (NoSuchFileException exception) {
+				reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.FILE_UNAVAILABLE, activeFile.path(),
+						cursor.byteOffset(), "Previous combat log disappeared before it could be fully read"));
+			}
+		}
 		activeFile = file;
 		cursor.switchTo(file.path(), 0);
 		cursor.status(TailCursor.Status.TAILING);
+		ioProblemReported = false;
+	}
+
+	private void readActiveFile() throws IOException {
+		var path = cursor.activePath();
+		if (path == null) {
+			return;
+		}
+		reader.readAvailable(path, cursor, this::parseLine,
+				offset -> reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.OVERSIZED_LINE, path, offset,
+						"Discarded an oversized combat log line")));
 		ioProblemReported = false;
 	}
 

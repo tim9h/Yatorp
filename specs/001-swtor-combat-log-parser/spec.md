@@ -46,9 +46,10 @@ both, and verify that only records from the newer log are produced after the swi
 
 1. **Given** multiple matching logs exist when monitoring starts, **When** monitoring begins,
    **Then** the newest log is selected and its pre-existing contents are ignored.
-2. **Given** a log is being monitored, **When** a newer matching log is created and already
-   contains or later receives records, **Then** those complete records are produced from the new
-   log and subsequent appends to the older log are ignored.
+2. **Given** a log is being monitored, **When** a newer matching log is created, **Then** all
+   complete unread records already available in the previous log are produced before switching,
+   complete records in the new log are then produced from its beginning, and subsequent appends to
+   the older log are ignored.
 3. **Given** no matching log exists when monitoring starts, **When** the first matching log is
    created, **Then** monitoring begins at the start of that new log.
 
@@ -136,8 +137,9 @@ supported operating system, then simulate temporary loss and restoration of dire
   exactly once, including when multiple records arrive together or in rapid succession.
 - **FR-006**: The parser MUST buffer incomplete trailing records and MUST NOT produce them until
   their complete line has arrived.
-- **FR-007**: When a newer matching file is created, the parser MUST switch to it, process its
-  complete records from the beginning, and ignore the previous file thereafter.
+- **FR-007**: When a newer matching file is created, the parser MUST first process all complete
+  unread records already available in the previous file, then switch to the new file and process
+  its complete records from the beginning. It MUST ignore subsequent appends to the previous file.
 - **FR-008**: If no matching log exists when monitoring starts, the parser MUST wait for a matching
   file and process its records from the beginning.
 - **FR-009**: A parser call on an unrecognized record type MUST throw a typed exception. During

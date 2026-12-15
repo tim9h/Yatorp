@@ -18,9 +18,10 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
 - At startup, the selected file begins at its current byte length. If the directory or a matching
   file is absent, the watcher waits and retries; a file created after startup is read from byte
   zero.
-- When a newer matching file appears, the watcher switches to it and ignores the prior active file.
-  If the directory is temporarily removed and restored with the same active file, the saved byte
-  cursor is retained.
+- When a newer matching file appears, the watcher first reads complete records already available
+  in the prior active file, then switches to the new file and ignores subsequent appends to the old
+  one. An incomplete trailing line in the old file is discarded at the switch. If the directory is
+  temporarily removed and restored with the same active file, the saved byte cursor is retained.
 - `stopWatching()` closes the directory watch and worker. `status()` exposes `TAILING`,
   `WAITING_FOR_DIRECTORY`, `WAITING_FOR_FILE`, `FAILED`, or `STOPPED`.
 
