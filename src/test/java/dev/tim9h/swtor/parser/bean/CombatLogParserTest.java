@@ -138,6 +138,52 @@ class CombatLogParserTest {
 	}
 
 	@Test
+	void parsesResourceAmountsOutsideRecordSection() {
+		var parser = new CombatLogParser();
+		for (var example : List.of(
+				new ResourceExample("Restore", RecordFamily.RESTORE, "2.0"),
+				new ResourceExample("Restore", RecordFamily.RESTORE, "0.0"),
+				new ResourceExample("Spend", RecordFamily.SPEND, "25.0"),
+				new ResourceExample("Spend", RecordFamily.SPEND, "17.0"))) {
+			var line = "[19:18:22.004] [] [] [] [" + example.name()
+					+ " {111}: Force {222}] (" + example.amount() + ")";
+			var event = parser.parse(line);
+			var payload = assertInstanceOf(ResourceEvent.class, event.payload());
+
+			assertEquals(example.family(), payload.action());
+			assertEquals("Force", payload.resourceName());
+			assertEquals("222", payload.resourceIdentifier());
+			assertEquals(new BigDecimal(example.amount()), payload.value());
+			assertEquals("(" + example.amount() + ")", event.rawSuffix());
+			assertEquals(example.amount(), event.getMisc());
+		}
+	}
+
+	@Test
+	void parsesNestedDamageSuffixAndThreat() {
+		var line = "[19:18:25.761] [] [] [] [ApplyEffect {111}: Damage {222}] "
+				+ "(25676* ~21195 energy {333} -shield {444} (15498 absorbed {555})) <25676.0>";
+		var event = new CombatLogParser().parse(line);
+
+		assertEquals("Damage", assertInstanceOf(EffectChange.class, event.payload()).effectName());
+		assertEquals("(25676* ~21195 energy {333} -shield {444} (15498 absorbed {555}))", event.rawSuffix());
+		assertEquals("25676* ~21195 energy {333} -shield {444} (15498 absorbed {555})", event.getMisc());
+		assertEquals(new BigDecimal("25676.0"), event.threat());
+	}
+
+	@Test
+	void rejectsMalformedResourceValuesAndUnbalancedSuffixes() {
+		var parser = new CombatLogParser();
+		var resource = "[19:18:22.004] [] [] [] [Restore {111}: Force {222}]";
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource + " (not-a-number)"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource + " (2.0"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource + " (2.0))"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource + " (2.0) extra"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(resource + " (2.0) <unterminated"));
+	}
+
+	@Test
 	void throwsTypedExceptionForUnknownRecordTypeWithoutEchoingRawLine() throws Exception {
 		var parser = new CombatLogParser();
 		var unknownLine = fixtureRecords().get(2).replace("ApplyEffect {", "FutureRecord {");
@@ -161,6 +207,9 @@ class CombatLogParserTest {
 				new InputStreamReader(getClass().getResourceAsStream("/combatlogs.txt"), CHARSET))) {
 			return reader.lines().toList();
 		}
+	}
+
+	private record ResourceExample(String name, RecordFamily family, String amount) {
 	}
 
 }

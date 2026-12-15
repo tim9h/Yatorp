@@ -327,10 +327,10 @@ public class CombatLogWatcher {
 			}
 		} catch (UnsupportedCombatLogTypeException exception) {
 			reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.UNSUPPORTED_RECORD_TYPE,
-					activeFile == null ? null : activeFile.path(), null, exception.getMessage()));
+					activeFile == null ? null : activeFile.path(), null, exception.getMessage() + " | line: " + line));
 		} catch (CombatlogParserException exception) {
 			reportDiagnostic(new ParserDiagnostic(ParserDiagnostic.Kind.MALFORMED_RECORD,
-					activeFile == null ? null : activeFile.path(), null, exception.getMessage()));
+					activeFile == null ? null : activeFile.path(), null, exception.getMessage() + " | line: " + line));
 		}
 	}
 

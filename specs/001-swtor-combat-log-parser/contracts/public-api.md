@@ -42,15 +42,17 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
   `UNSUPPORTED_RECORD_TYPE` diagnostic and continues. Malformed lines produce a
   `MALFORMED_RECORD` diagnostic and do not stop later records.
 - Numeric angle-bracket suffixes are `threat`; `v...` suffixes are `versionTag`; other suffix data
-  remains available through `rawSuffix`.
+  remains available through `rawSuffix`. Parenthesized suffix data may contain nested parentheses.
+  `Restore` and `Spend` resource amounts can appear inside their record section or in the
+  parenthesized suffix; in either case they populate `ResourceEvent.value`.
 
 ## Diagnostics and failures
 
-- `ParserDiagnostic` includes a kind, optional path, optional byte offset, and concise message.
-  Kinds include malformed/unsupported records, oversized lines, unavailable files/directories,
-  and I/O errors.
-- Temporary directory and file access errors are reported and retried. Operational logs do not
-  include complete raw combat lines by default.
+- `ParserDiagnostic` includes a kind, optional path, optional byte offset, and message. Messages
+  for malformed and unsupported records include the complete raw line; the default diagnostic
+  logger logs that message. Oversized lines are discarded without retaining their full contents.
+  Other kinds include unavailable files/directories and I/O errors.
+- Temporary directory and file access errors are reported and retried.
 - A runtime exception from either callback is logged through Log4j2 and stops the watcher with
   status `FAILED`; use `stopWatching()` before starting that instance again.
 - Invalid path arguments and failure to create the JDK `WatchService` are surfaced to the caller.

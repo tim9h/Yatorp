@@ -26,10 +26,9 @@ public final class CombatLogParser {
 
 	private static final LocalDate DEFAULT_DATE = LocalDate.of(1970, 1, 1);
 	private static final Pattern LINE = Pattern.compile(
-			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>[^\\]]*)](?<suffix>(?: \\([^)]*\\))?(?: <[^>]*>)?)$");
+			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>[^\\]]*)](?<suffix>.*)$");
 	private static final Pattern RECORD = Pattern
 			.compile("^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
-	private static final Pattern SUFFIX = Pattern.compile("^(?: \\((?<misc>[^)]*)\\))?(?: <(?<tag>[^>]*)>)?$");
 	private static final Pattern EFFECT_CHANGE = Pattern
 			.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
 	private static final Pattern STATE_EVENT = Pattern.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: (?<state>.+))?$");
@@ -38,7 +37,7 @@ public final class CombatLogParser {
 	private static final Pattern DISCIPLINE_CHANGED = Pattern
 			.compile("^(?<style>.+?) \\{(?<styleId>\\d+)}/(?<discipline>.+?) \\{(?<disciplineId>\\d+)}$");
 	private static final Pattern RESOURCE_EVENT = Pattern
-			.compile("^(?<resource>.+?) \\{(?<resourceId>\\d+)} \\((?<value>[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\)$");
+			.compile("^(?<resource>.+?) \\{(?<resourceId>\\d+)}(?: \\((?<value>[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\))?$");
 	private static final Pattern NUMERIC_TAG = Pattern.compile("[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)");
 
 	public CombatLog parse(String line) {
@@ -81,15 +80,13 @@ public final class CombatLogParser {
 			var recordName = recordMatcher.group("type");
 			var family = RecordFamily.forLogName(recordName).orElseThrow(
 					() -> new UnsupportedCombatLogTypeException(recordName, recordMatcher.group("typeId")));
-			var payload = parsePayload(family, recordMatcher.group("typeId"), recordMatcher.group("payload"));
+			var suffix = parseSuffix(lineMatcher.group("suffix"));
+			var miscellaneous = suffix.miscellaneous();
+			var payload = parsePayload(family, recordMatcher.group("typeId"), recordMatcher.group("payload"),
+					miscellaneous);
 			var effect = new Effect(lineMatcher.group("record"));
 
-			var suffixMatcher = SUFFIX.matcher(lineMatcher.group("suffix"));
-			if (!suffixMatcher.matches()) {
-				throw malformed("Invalid combat log suffix");
-			}
-			var miscellaneous = suffixMatcher.group("misc");
-			var tag = suffixMatcher.group("tag");
+			var tag = suffix.tag();
 			BigDecimal threat = null;
 			String versionTag = null;
 			String rawSuffix = miscellaneous == null ? null : "(" + miscellaneous + ")";
@@ -112,7 +109,8 @@ public final class CombatLogParser {
 		}
 	}
 
-	private static CombatEventPayload parsePayload(RecordFamily family, String recordFamilyId, String payload) {
+	private static CombatEventPayload parsePayload(RecordFamily family, String recordFamilyId, String payload,
+			String miscellaneous) {
 		if (payload == null) {
 			throw malformed("Combat log record is missing its payload");
 		}
@@ -155,11 +153,53 @@ public final class CombatLogParser {
 			if (!matcher.matches()) {
 				throw malformed("Invalid resource-event payload");
 			}
+			var value = matcher.group("value");
+			if (value == null) {
+				if (miscellaneous == null || !NUMERIC_TAG.matcher(miscellaneous).matches()) {
+					throw malformed("Invalid resource-event payload");
+				}
+				value = miscellaneous;
+			}
 			return new ResourceEvent(family, matcher.group("resource"), matcher.group("resourceId"),
-					new BigDecimal(matcher.group("value")));
+					new BigDecimal(value));
 		}
 		}
 		throw new IllegalStateException("Unhandled record family: " + family);
+	}
+
+	private static Suffix parseSuffix(String suffix) {
+		var index = 0;
+		String miscellaneous = null;
+		String tag = null;
+		if (suffix.startsWith(" (")) {
+			var depth = 1;
+			index = 2;
+			while (index < suffix.length() && depth > 0) {
+				var character = suffix.charAt(index++);
+				if (character == '(') {
+					depth++;
+				} else if (character == ')') {
+					depth--;
+				}
+			}
+			if (depth != 0) {
+				throw malformed("Invalid combat log suffix");
+			}
+			miscellaneous = suffix.substring(2, index - 1);
+		}
+		if (suffix.startsWith(" <", index)) {
+			var tagStart = index + 2;
+			var tagEnd = suffix.indexOf('>', tagStart);
+			if (tagEnd != suffix.length() - 1) {
+				throw malformed("Invalid combat log suffix");
+			}
+			tag = suffix.substring(tagStart, tagEnd);
+			index = tagEnd + 1;
+		}
+		if (index != suffix.length()) {
+			throw malformed("Invalid combat log suffix");
+		}
+		return new Suffix(miscellaneous, tag);
 	}
 
 	private static String appendSuffix(String suffix, String value) {
@@ -168,6 +208,9 @@ public final class CombatLogParser {
 
 	private static CombatlogParserException malformed(String message) {
 		return new CombatlogParserException(CombatlogParserException.Type.UNPARSABLE_COMBATLOG, message);
+	}
+
+	private record Suffix(String miscellaneous, String tag) {
 	}
 
 	public record ParsedRecord(LocalTime time, LocalDateTime timestamp, Entity sourceEntity, Entity targetEntity,

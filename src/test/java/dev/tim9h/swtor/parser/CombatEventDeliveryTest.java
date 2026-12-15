@@ -1,6 +1,7 @@
 package dev.tim9h.swtor.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 import dev.tim9h.swtor.parser.bean.ParserDiagnostic;
+import dev.tim9h.swtor.parser.bean.RecordFamily;
 
 class CombatEventDeliveryTest {
 
@@ -57,6 +59,24 @@ class CombatEventDeliveryTest {
 		assertEquals(List.of(ParserDiagnostic.Kind.UNSUPPORTED_RECORD_TYPE, ParserDiagnostic.Kind.MALFORMED_RECORD),
 				diagnostics.stream().map(ParserDiagnostic::kind).toList());
 		assertEquals(logFile, diagnostics.getFirst().path());
+		assertTrue(diagnostics.getFirst().message().endsWith(" | line: " + unknownRecord));
+		assertTrue(diagnostics.get(1).message().endsWith(" | line: not a combat record"));
+	}
+
+	@Test
+	void deliversResourceAmountsAndNestedDamageSuffixes() throws Exception {
+		var logFile = createEmptyLog();
+		watcher.startWatchingEvents(received::add, diagnostics::add, directory);
+		var resource = "[19:18:22.004] [] [] [] [Restore {111}: Force {222}] (2.0)";
+		var damage = "[19:18:25.761] [] [] [] [ApplyEffect {111}: Damage {222}] "
+				+ "(100 energy {333} (50 absorbed {444})) <100.0>";
+		Files.writeString(logFile, String.join("\r\n", resource, damage) + "\r\n", CHARSET,
+				StandardOpenOption.APPEND);
+
+		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(2, received.size()));
+		assertEquals(List.of(RecordFamily.RESTORE, RecordFamily.APPLY_EFFECT),
+				received.stream().map(CombatLogEvent::recordFamily).toList());
+		assertEquals(List.of(), diagnostics);
 	}
 
 	@Test

@@ -77,7 +77,9 @@ The parser currently supports these record families:
 `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`,
 `Restore`, and `Spend`. Direct parsing of an unknown record type throws
 `UnsupportedCombatLogTypeException`. The watcher reports unsupported or malformed records through
-the diagnostic consumer and continues with subsequent lines.
+the diagnostic consumer and continues with subsequent lines. These diagnostic messages include the
+complete original line, which may contain player data; the default diagnostic logger logs it.
+Oversized lines are discarded without retaining their full contents.
 
 See the [public API contract](specs/001-swtor-combat-log-parser/contracts/public-api.md) and
 [validation guide](specs/001-swtor-combat-log-parser/quickstart.md) for lifecycle details,

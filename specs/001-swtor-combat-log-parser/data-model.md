@@ -114,7 +114,7 @@ Represents a recoverable problem associated with a file or record.
 | `kind` | Enum | `MALFORMED_RECORD`, `UNSUPPORTED_RECORD_TYPE`, `OVERSIZED_LINE`, `FILE_UNAVAILABLE`, or `IO_ERROR`. |
 | `path` | `Path?` | File associated with the issue, if known. |
 | `byteOffset` | Non-negative integer? | Offset where processing detected the issue, if known. |
-| `message` | String | Concise and actionable; must not include a full raw line or character names by default. |
+| `message` | String | Actionable description; includes the complete raw line for malformed and unsupported records. |
 
 Malformed lines produce a diagnostic and do not prevent subsequent complete lines from being
 processed. A direct parser call throws `UnsupportedCombatLogTypeException` for an unrecognized
