@@ -21,22 +21,39 @@ is available with `mvn -B -s .mvn/settings.xml -Pmemory-soak verify`.
 
 ## Usage
 
-Create a watcher and provide event and diagnostic consumers. Pass a log directory explicitly, or
-use the platform's default SWTOR CombatLogs directory with the two-argument overload:
+Create a watcher and provide event and diagnostic consumers. The overload without a path resolves
+the default SWTOR `Documents/Star Wars - The Old Republic/CombatLogs` directory automatically:
+
+```java
+import dev.tim9h.swtor.parser.CombatLogWatcher;
+
+var watcher = new CombatLogWatcher();
+var eventConsumer = event ->
+        System.out.println(event.timestamp() + " " + event.recordFamily());
+var diagnosticConsumer = diagnostic ->
+        System.err.println(diagnostic.message());
+
+watcher.startWatchingEvents(eventConsumer, diagnosticConsumer);
+
+Runtime.getRuntime().addShutdownHook(new Thread(watcher::stopWatching));
+```
+
+On Windows, the default follows the user's Documents known-folder location, including redirected
+Documents folders. On Linux, it follows XDG Documents configuration. To override the default—for
+example, to monitor a SWTOR installation inside a Wine prefix—pass its log directory explicitly:
 
 ```java
 import dev.tim9h.swtor.parser.CombatLogWatcher;
 import java.nio.file.Path;
 
 var watcher = new CombatLogWatcher();
-var logDirectory = Path.of("path", "to", "CombatLogs");
-
-watcher.startWatchingEvents(
-        event -> System.out.println(event.timestamp() + " " + event.recordFamily()),
-        diagnostic -> System.err.println(diagnostic.message()),
-        logDirectory);
-
-Runtime.getRuntime().addShutdownHook(new Thread(watcher::stopWatching));
+var eventConsumer = event ->
+        System.out.println(event.timestamp() + " " + event.recordFamily());
+var diagnosticConsumer = diagnostic ->
+        System.err.println(diagnostic.message());
+var wineLogDirectory = Path.of("/path/to/wine-prefix/drive_c/users/player/Documents",
+        "Star Wars - The Old Republic", "CombatLogs");
+watcher.startWatchingEvents(eventConsumer, diagnosticConsumer, wineLogDirectory);
 ```
 
 Callbacks run serially on the watcher worker, so keep them brief and avoid blocking operations.
@@ -52,9 +69,8 @@ Call `stopWatching()` when monitoring should end. The watcher exposes its lifecy
 - When a newer combat log appears, complete records already written to the previous file are
   consumed before switching. Later appends to that old file are ignored. Files created after
   monitoring starts are read from the beginning.
-- The default directory follows platform Documents conventions (including XDG Documents on Linux
-  and the Windows Personal known-folder location). Supply an explicit path if your logs are stored
-  elsewhere.
+- The default directory follows platform Documents conventions. Supply an explicit path if your
+  logs are stored elsewhere, such as inside a Wine prefix on Linux.
 - Lines are decoded as Windows-1252; partial-line buffering is limited to 64 KiB.
 
 The parser currently supports these record families:
