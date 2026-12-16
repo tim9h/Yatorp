@@ -27,7 +27,7 @@ public final class CombatLogParser {
 
 	private static final LocalDate DEFAULT_DATE = LocalDate.of(1970, 1, 1);
 	private static final Pattern LINE = Pattern.compile(
-			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>[^\\]]*)](?<suffix>.*)$");
+			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>(?:[^\\[\\]]++|\\[[^\\[\\]]*\\])*+)](?<suffix>.*)$");
 	private static final Pattern RECORD = Pattern
 			.compile("^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
 	private static final Pattern EFFECT_CHANGE = Pattern

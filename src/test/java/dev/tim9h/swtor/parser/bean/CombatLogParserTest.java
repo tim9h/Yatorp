@@ -188,6 +188,33 @@ class CombatLogParserTest {
 	}
 
 	@Test
+	void parsesEffectNamesContainingSquareBrackets() {
+		var parser = new CombatLogParser();
+		for (var action : List.of("ApplyEffect", "RemoveEffect")) {
+			for (var name : List.of("Asleep [Any]", "Armor Melt [Any]")) {
+				var prefix = "[21:56:07.627] [] [] [] [" + action + " {111}: " + name + " {222}]";
+				for (var suffix : List.of("", " (1 charges {333})")) {
+					var event = parser.parse(prefix + suffix);
+					var effect = assertInstanceOf(EffectChange.class, event.payload());
+					assertEquals(name, effect.effectName());
+					assertEquals("222", effect.effectIdentifier());
+					assertEquals(name, event.getEffect().getEffect());
+					assertEquals("222", event.getEffect().getEffectId());
+					assertEquals(suffix.isEmpty() ? null : suffix.substring(1), event.rawSuffix());
+				}
+			}
+		}
+	}
+
+	@Test
+	void rejectsUnbalancedBracketsInRecordSection() {
+		var parser = new CombatLogParser();
+		var prefix = "[21:56:07.627] [] [] [] [ApplyEffect {111}: ";
+		assertThrows(CombatlogParserException.class, () -> parser.parse(prefix + "Armor Melt [Any {222}]"));
+		assertThrows(CombatlogParserException.class, () -> parser.parse(prefix + "Armor Melt Any] {222}]"));
+	}
+
+	@Test
 	void parsesAverageDurabilityWithoutRecordIdentifier() {
 		var line = "[19:54:05.341] [@FixturePlayer#111111111111111|(1.00,2.00,3.00,4.00)|(1/100)] [] [] "
 				+ "[Average durability] (0.997777700424)";

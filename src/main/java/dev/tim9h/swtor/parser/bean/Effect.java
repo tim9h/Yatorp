@@ -8,7 +8,7 @@ import org.apache.commons.lang3.StringUtils;
 public class Effect {
 
 	private static final Pattern PATTERN = Pattern.compile(
-			"^([a-zA-Z- ]+) \\{(\\d+)}(?:: ([a-zA-Z ]*) \\{(\\d+)})?(?: (.*) \\{(\\d*)\\}|\\/(.*) \\{(\\d*)\\})?");
+			"^([a-zA-Z- ]+) \\{(\\d+)}(?:: ([a-zA-Z \\[\\]]*) \\{(\\d+)})?(?: (.*) \\{(\\d*)\\}|\\/(.*) \\{(\\d*)\\})?");
 
 	private String event;
 

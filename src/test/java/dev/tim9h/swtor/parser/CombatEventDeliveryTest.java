@@ -92,6 +92,20 @@ class CombatEventDeliveryTest {
 	}
 
 	@Test
+	void deliversBracketedEffectNamesWithoutDiagnostic() throws Exception {
+		var logFile = createEmptyLog();
+		watcher.startWatchingEvents(received::add, diagnostics::add, directory);
+		var apply = "[21:56:07.627] [] [] [] [ApplyEffect {111}: Armor Melt [Any] {222}] (1 charges {333})";
+		var remove = "[21:56:12.138] [] [] [] [RemoveEffect {111}: Armor Melt [Any] {222}]";
+		Files.writeString(logFile, apply + "\r\n" + remove + "\r\n", CHARSET, StandardOpenOption.APPEND);
+
+		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertEquals(2, received.size()));
+		assertEquals(List.of(RecordFamily.APPLY_EFFECT, RecordFamily.REMOVE_EFFECT),
+				received.stream().map(CombatLogEvent::recordFamily).toList());
+		assertEquals(List.of(), diagnostics);
+	}
+
+	@Test
 	void continuesAfterMalformedRecordWithDefaultDiagnostics() throws Exception {
 		var logFile = createEmptyLog();
 		watcher.startWatchingEvents(received::add, directory);

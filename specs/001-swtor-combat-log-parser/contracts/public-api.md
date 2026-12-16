@@ -45,6 +45,8 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
   parenthesized suffix; in either case they populate `ResourceEvent.value`.
 - Effect-change records may contain an identifier with no effect name. In that case,
   `EffectChange.effectName` is an empty string and `effectIdentifier` retains the identifier.
+- Effect names may include bracketed qualifiers such as `Armor Melt [Any]`; the qualifier is
+  preserved as part of the name.
 - `Average durability` has no record-family identifier (`recordFamilyId()` is `null`). Its
   parenthesized decimal is available as `AverageDurability.value` and is preserved in `rawSuffix`.
 
