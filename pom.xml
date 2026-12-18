@@ -5,7 +5,7 @@
 
 	<groupId>dev.tim9h</groupId>
 	<artifactId>yatorp</artifactId>
-	<version>2.0.0-SNAPSHOT</version>
+	<version>2.0.0</version>
 	<name>YATORP</name>
 	<description>Yet another ToR parser</description>
 
