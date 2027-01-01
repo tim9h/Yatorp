@@ -78,7 +78,9 @@ Call `stopWatching()` when monitoring should end. The watcher exposes its lifecy
 
 The parser currently supports these record families:
 `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`,
-`Restore`, `Spend`, and `Average durability`. Direct parsing of an unknown record type throws
+`Restore`, `Spend`, `Average durability`, and `Phase Event`. Phase-event names and identifiers
+are available in `PhaseEvent`; their suffix metadata remains in `rawSuffix`. Direct parsing of an
+unknown record type throws
 `UnsupportedCombatLogTypeException`. The watcher reports unsupported or malformed records through
 the diagnostic consumer and continues with subsequent lines. These diagnostic messages include the
 complete original line, which may contain player data; the default diagnostic logger logs it.

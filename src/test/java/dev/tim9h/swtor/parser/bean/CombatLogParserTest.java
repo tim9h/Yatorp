@@ -230,6 +230,64 @@ class CombatLogParserTest {
 	}
 
 	@Test
+	void parsesPhaseEventsAndPreservesTheirRawSuffixes() throws Exception {
+		var parser = new CombatLogParser();
+		var records = fixtureRecords();
+		var names = List.of("RaidStarted", "RaidEnded");
+		var identifiers = List.of("836045448953671", "836045448953672");
+		var times = List.of(LocalTime.of(21, 49, 1, 688_000_000), LocalTime.of(21, 50, 0, 943_000_000));
+		for (var i = 0; i < names.size(); i++) {
+			var event = parser.parse(records.get(records.size() - 2 + i), FILE_TIMESTAMP, null);
+			var payload = assertInstanceOf(PhaseEvent.class, event.payload());
+
+			assertEquals(FILE_TIMESTAMP.toLocalDate().atTime(times.get(i)), event.timestamp());
+			assertEquals(RecordFamily.PHASE_EVENT, event.recordFamily());
+			assertEquals("836045448953670", event.recordFamilyId());
+			assertEquals(names.get(i), payload.eventName());
+			assertEquals(identifiers.get(i), payload.eventIdentifier());
+			assertEquals(names.get(i), event.getEffect().getEffect());
+			assertEquals(identifiers.get(i), event.getEffect().getEffectId());
+			assertEquals("Phase Event", event.getEffect().getEvent());
+			assertEquals("836045448953670", event.getEffect().getEventId());
+			assertNull(event.getEffect().getArea());
+			assertNull(event.getEffect().getDifficulty());
+			assertNull(event.source());
+			assertNull(event.target());
+			assertTrue(event.ability().isEmpty());
+			assertEquals("(1837657034726222166, 348) <players: 8, difficulty: 2, nightmare: false>",
+					event.rawSuffix());
+			assertEquals("1837657034726222166, 348", event.getMisc());
+			assertNull(event.threat());
+			assertNull(event.versionTag());
+		}
+	}
+
+	@Test
+	void acceptsOtherPhaseSubtypesWithoutInterpretingTheirTags() {
+		var parser = new CombatLogParser();
+		var prefix = "[21:49:01.688] [] [] [] [Phase Event {111} Future Phase {222}]";
+		for (var tag : List.of("123.5", "v7.0", "future metadata")) {
+			var event = parser.parse(prefix + " <" + tag + ">");
+			assertEquals("Future Phase", assertInstanceOf(PhaseEvent.class, event.payload()).eventName());
+			assertEquals("<" + tag + ">", event.rawSuffix());
+			assertNull(event.threat());
+			assertNull(event.versionTag());
+		}
+	}
+
+	@Test
+	void rejectsMalformedPhaseEvents() {
+		var parser = new CombatLogParser();
+		var prefix = "[21:49:01.688] [] [] [] [";
+		for (var record : List.of("Phase Event {111}", "Phase Event {bad} RaidStarted {222}",
+				"Phase Event {111}: RaidStarted {222}", "Phase Event {111} RaidStarted",
+				"Phase Event {111}  {222}", "Phase Event {111} RaidStarted {bad}")) {
+			var exception = assertThrows(CombatlogParserException.class, () -> parser.parse(prefix + record + "]"));
+			assertFalse(exception instanceof UnsupportedCombatLogTypeException);
+		}
+	}
+
+	@Test
 	void rejectsMalformedAverageDurabilityValues() {
 		var parser = new CombatLogParser();
 		var line = "[19:54:05.341] [] [] [] [Average durability]";

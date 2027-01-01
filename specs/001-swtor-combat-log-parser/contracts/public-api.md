@@ -35,12 +35,13 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
 - A complete supported line produces one event. Incomplete lines wait for LF or CRLF; decoding is
   explicitly Windows-1252. Partial-line memory is capped at 64 KiB.
 - The supported record families are `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`,
-  `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, and `Average durability`. Unknown types throw
+  `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, `Average durability`, and `Phase Event`. Unknown types throw
   `UnsupportedCombatLogTypeException` from direct parsing; the watcher reports an
   `UNSUPPORTED_RECORD_TYPE` diagnostic and continues. Malformed lines produce a
   `MALFORMED_RECORD` diagnostic and do not stop later records.
-- Numeric angle-bracket suffixes are `threat`; `v...` suffixes are `versionTag`; other suffix data
-  remains available through `rawSuffix`. Parenthesized suffix data may contain nested parentheses.
+- Except on `Phase Event` records, numeric angle-bracket suffixes are `threat`, `v...` suffixes
+  are `versionTag`, and other suffix data remains available through `rawSuffix`. Parenthesized
+  suffix data may contain nested parentheses.
   `Restore` and `Spend` resource amounts can appear inside their record section or in the
   parenthesized suffix; in either case they populate `ResourceEvent.value`.
 - Effect-change records may contain an identifier with no effect name. In that case,
@@ -49,6 +50,10 @@ diagnostics to programmatic consumers. It does not create a GUI or retain event 
   preserved as part of the name.
 - `Average durability` has no record-family identifier (`recordFamilyId()` is `null`). Its
   parenthesized decimal is available as `AverageDurability.value` and is preserved in `rawSuffix`.
+- `Phase Event` records provide the subtype name and identifier in `PhaseEvent`, including
+  well-formed subtypes beyond `RaidStarted` and `RaidEnded`. Parenthesized and angle-bracket
+  suffixes are preserved in `rawSuffix`, without interpreting them as threat or version.
+  The legacy effect exposes the family and subtype names and identifiers.
 
 ## Diagnostics and failures
 
