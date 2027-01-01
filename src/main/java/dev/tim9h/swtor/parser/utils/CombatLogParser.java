@@ -19,6 +19,7 @@ import dev.tim9h.swtor.parser.bean.DisciplineChanged;
 import dev.tim9h.swtor.parser.bean.Effect;
 import dev.tim9h.swtor.parser.bean.EffectChange;
 import dev.tim9h.swtor.parser.bean.Entity;
+import dev.tim9h.swtor.parser.bean.PhaseEvent;
 import dev.tim9h.swtor.parser.bean.RecordFamily;
 import dev.tim9h.swtor.parser.bean.ResourceEvent;
 import dev.tim9h.swtor.parser.bean.StateEvent;
@@ -30,6 +31,10 @@ public final class CombatLogParser {
 			"^\\[(?<time>[^\\]]+)] \\[(?<source>[^\\]]*)] \\[(?<target>[^\\]]*)] \\[(?<ability>[^\\]]*)] \\[(?<record>(?:[^\\[\\]]++|\\[[^\\[\\]]*\\])*+)](?<suffix>.*)$");
 	private static final Pattern RECORD = Pattern
 			.compile("^(?<type>[^\\s{}]+) \\{(?<typeId>\\d+)}(?:: (?<payload>.*))?$");
+	private static final Pattern PHASE_RECORD = Pattern
+			.compile("^Phase Event \\{(?<typeId>\\d+)} (?<payload>.+)$");
+	private static final Pattern PHASE_EVENT = Pattern
+			.compile("^(?<name>[^\\s{}]+(?: [^\\s{}]+)*) \\{(?<id>\\d+)}$");
 	private static final Pattern EFFECT_CHANGE = Pattern
 			.compile("^(?<name>.*?) \\{(?<id>\\d+)}(?: \\((?<charges>\\d+) charges \\{(?<chargesId>\\d+)}\\))?$");
 	private static final Pattern STATE_EVENT = Pattern.compile("^(?<name>.+?) \\{(?<id>\\d+)}(?: (?<state>.+))?$");
@@ -83,6 +88,14 @@ public final class CombatLogParser {
 				family = RecordFamily.AVERAGE_DURABILITY;
 				recordFamilyId = null;
 				recordPayload = null;
+			} else if (record.startsWith(RecordFamily.PHASE_EVENT.logName() + " ")) {
+				var phaseMatcher = PHASE_RECORD.matcher(record);
+				if (!phaseMatcher.matches()) {
+					throw malformed("Invalid phase-event record section");
+				}
+				family = RecordFamily.PHASE_EVENT;
+				recordFamilyId = phaseMatcher.group("typeId");
+				recordPayload = phaseMatcher.group("payload");
 			} else {
 				if (!recordMatcher.matches()) {
 					throw malformed("Invalid combat log record section");
@@ -96,14 +109,21 @@ public final class CombatLogParser {
 			var suffix = parseSuffix(lineMatcher.group("suffix"));
 			var miscellaneous = suffix.miscellaneous();
 			var payload = parsePayload(family, recordFamilyId, recordPayload, miscellaneous);
-			var effect = new Effect(record);
+			var effect = new Effect(family == RecordFamily.PHASE_EVENT
+					? family.logName() + " {" + recordFamilyId + "}" : record);
+			if (payload instanceof PhaseEvent phaseEvent) {
+				effect.setEffect(phaseEvent.eventName());
+				effect.setEffectId(phaseEvent.eventIdentifier());
+			}
 
 			var tag = suffix.tag();
 			BigDecimal threat = null;
 			String versionTag = null;
 			String rawSuffix = miscellaneous == null ? null : "(" + miscellaneous + ")";
 			if (tag != null) {
-				if (NUMERIC_TAG.matcher(tag).matches()) {
+				if (family == RecordFamily.PHASE_EVENT) {
+					rawSuffix = appendSuffix(rawSuffix, "<" + tag + ">");
+				} else if (NUMERIC_TAG.matcher(tag).matches()) {
 					threat = new BigDecimal(tag);
 				} else if (tag.startsWith("v")) {
 					versionTag = tag;
@@ -128,6 +148,13 @@ public final class CombatLogParser {
 		}
 		Matcher matcher;
 		switch (family) {
+		case PHASE_EVENT -> {
+			matcher = PHASE_EVENT.matcher(payload);
+			if (!matcher.matches()) {
+				throw malformed("Invalid phase-event payload");
+			}
+			return new PhaseEvent(matcher.group("name"), matcher.group("id"));
+		}
 		case APPLY_EFFECT, REMOVE_EFFECT, MODIFY_CHARGES -> {
 			matcher = EFFECT_CHANGE.matcher(payload);
 			if (!matcher.matches()) {

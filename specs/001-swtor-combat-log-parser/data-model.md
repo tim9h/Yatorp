@@ -54,12 +54,12 @@ One completed record from the five-section SWTOR combat-log line format.
 | `source` | `Actor?` | May be absent for metadata events. |
 | `target` | `Actor?` | May be empty or use `=` to refer to the source. |
 | `ability` | `Ability?` | Preserve both display text and its identifier when present. |
-| `recordFamily` | Enum | One of `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, or `Average durability`. |
+| `recordFamily` | Enum | One of `ApplyEffect`, `AreaEntered`, `DisciplineChanged`, `Event`, `RemoveEffect`, `ModifyCharges`, `Restore`, `Spend`, `Average durability`, or `Phase Event`. |
 | `recordFamilyId` | Decimal identifier string? | Preserve as text to avoid overflow; absent for `Average durability`. |
 | `payload` | Typed event-family value | Holds event-specific effect, state, resource, area, or discipline data. |
 | `rawSuffix` | Optional string | Preserve any unclassified trailing metadata without treating it as a version. |
-| `threat` | Optional decimal | Parsed from a numeric angle-bracket suffix when present. |
-| `versionTag` | Optional string | Parsed from a `v...` suffix when present. |
+| `threat` | Optional decimal | Parsed from a numeric angle-bracket suffix except on `Phase Event` records. |
+| `versionTag` | Optional string | Parsed from a `v...` suffix except on `Phase Event` records. |
 
 Use an immutable common event contract with typed variants for effect changes, state/metadata,
 area, discipline, resource, and durability events. Do not construct a generic event for an
@@ -93,6 +93,8 @@ Represents an optional action/ability descriptor.
   from its observed `(N charges {id})` payload.
 - **StateEvent**: `eventName`, `eventIdentifier`, and optional `stateValue`; includes generic
   `Event` records such as target changes.
+- **PhaseEvent**: `eventName` and decimal-string `eventIdentifier`; accepts well-formed phase
+  subtypes such as `RaidStarted` and `RaidEnded`. Preserve its suffix metadata in `rawSuffix`.
 - **AreaEntered**: `areaName`, `areaIdentifier`, optional `difficultyName`, and optional
   `difficultyIdentifier`.
 - **DisciplineChanged**: `combatStyleName`, `combatStyleIdentifier`, `disciplineName`, and
@@ -102,7 +104,7 @@ Represents an optional action/ability descriptor.
 - **AverageDurability**: decimal `value`, read from the parenthesized suffix.
 
 The initial variants are driven by observed record types in the committed fixture and inspected
-live logs. An unrecognized record family or type within a family throws
+live logs. An unrecognized record family or unsupported type within a family throws
 `UnsupportedCombatLogTypeException`; it is not represented by an `UnknownEvent`. Add support only
 with a typed model and an acceptance fixture.
 

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import dev.tim9h.swtor.parser.bean.CombatLogEvent;
 import dev.tim9h.swtor.parser.bean.ParserDiagnostic;
+import dev.tim9h.swtor.parser.bean.PhaseEvent;
 import dev.tim9h.swtor.parser.bean.RecordFamily;
 
 class CombatEventDeliveryTest {
@@ -103,6 +104,29 @@ class CombatEventDeliveryTest {
 		assertEquals(List.of(RecordFamily.APPLY_EFFECT, RecordFamily.REMOVE_EFFECT),
 				received.stream().map(CombatLogEvent::recordFamily).toList());
 		assertEquals(List.of(), diagnostics);
+	}
+
+	@Test
+	void deliversPhaseEventsAndContinuesAfterMalformedPhaseRecord() throws Exception {
+		var logFile = createEmptyLog();
+		watcher.startWatchingEvents(received::add, diagnostics::add, directory);
+		var records = fixtureRecords();
+		var start = records.get(records.size() - 2);
+		var end = records.getLast();
+		var malformed = start.replace("RaidStarted {836045448953671}", "RaidStarted");
+		Files.writeString(logFile, String.join("\r\n", start, malformed, end) + "\r\n", CHARSET,
+				StandardOpenOption.APPEND);
+
+		Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+			assertEquals(2, received.size());
+			assertEquals(1, diagnostics.size());
+		});
+		assertEquals(List.of(RecordFamily.PHASE_EVENT, RecordFamily.PHASE_EVENT),
+				received.stream().map(CombatLogEvent::recordFamily).toList());
+		assertEquals(List.of("RaidStarted", "RaidEnded"),
+				received.stream().map(event -> ((PhaseEvent) event.payload()).eventName()).toList());
+		assertEquals(ParserDiagnostic.Kind.MALFORMED_RECORD, diagnostics.getFirst().kind());
+		assertTrue(diagnostics.getFirst().message().endsWith(" | line: " + malformed));
 	}
 
 	@Test
